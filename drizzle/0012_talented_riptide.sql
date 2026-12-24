@@ -1,0 +1,1 @@
+ALTER TABLE `page_credit` ADD `day_lines` real DEFAULT 0 NOT NULL;

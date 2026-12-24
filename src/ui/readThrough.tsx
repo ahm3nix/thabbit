@@ -1,0 +1,213 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { getSetting, putSetting } from '@/db/settings';
+import { hapticSelect } from '@/lib/haptics';
+import { formatLastRead } from '@/lib/lastRead';
+import { lastKey, openState, parseDoneSet, parseMeta, serializeMeta, serializeRuns, type ReadMeta } from '@/lib/readThrough';
+import { serializeLatest } from '@/lib/serializeLatest';
+import { useT, useTextDir, useWording } from '@/state/langPrefs';
+import { font, fonts, panel, radius, space, useTheme } from '@/theme';
+import { Text } from '@/ui/AppText';
+import { Button, Card, Sheet, TallyRule } from '@/ui/kit';
+
+/**
+ * A list read one by one, kept as the 99 Names keep theirs: tap one when it is
+ * read, stop half-way and it carries on there, finish it and it starts fresh
+ * next time. Items are numbered from 1.
+ */
+export function useReadThrough(key: string, total: number, onSave?: (done: number) => Promise<void>) {
+  const [done, setDone] = useState<Set<number> | null>(null);
+  const [meta, setMeta] = useState<ReadMeta | null>(null);
+  const latest = useRef<Set<number>>(new Set());
+  const save = useRef(onSave);
+  useEffect(() => {
+    save.current = onSave;
+  });
+
+  useEffect(() => {
+    let live = true;
+    void Promise.all([getSetting(key), getSetting(lastKey(key))]).then(([d, m]) => {
+      if (!live) return;
+      let set = parseDoneSet(d, total);
+      if (openState(set.size, total) === 'fresh') set = new Set();
+      latest.current = set;
+      setMeta(parseMeta(m));
+      setDone(set);
+    });
+    return () => {
+      live = false;
+    };
+  }, [key, total]);
+
+  const write = useMemo(
+    () =>
+      serializeLatest(async () => {
+        const set = latest.current;
+        let next = 1;
+        while (set.has(next)) next++;
+        await putSetting(key, serializeRuns(set));
+        // Started again is not read: the "last read" line goes with the ticks.
+        await putSetting(
+          lastKey(key),
+          set.size
+            ? serializeMeta({ at: new Date().toISOString(), done: set.size, total, stoppedAt: next <= total ? String(next) : '' })
+            : '',
+        );
+        await save.current?.(set.size);
+      }),
+    [key, total],
+  );
+
+  const commit = useCallback(
+    (next: Set<number>) => {
+      latest.current = next;
+      setDone(next);
+      if (!next.size) setMeta(null);
+      void write();
+    },
+    [write],
+  );
+
+  /** Ticks or unticks one; answers the next one still unread after ticking. */
+  const toggle = useCallback(
+    (n: number): number | null => {
+      const next = new Set(latest.current);
+      if (next.has(n)) {
+        next.delete(n);
+        commit(next);
+        return null;
+      }
+      next.add(n);
+      commit(next);
+      for (let i = 1; i <= total; i++) if (!next.has(i)) return i;
+      return null;
+    },
+    [commit, total],
+  );
+  const reset = useCallback(() => commit(new Set()), [commit]);
+  const all = useCallback(() => commit(new Set(Array.from({ length: total }, (_, i) => i + 1))), [commit, total]);
+
+  return { done, meta, toggle, reset, all };
+}
+
+/** How far through, when it was last read, and where it stopped. */
+export function ReadProgress({ done, total, meta, item }: { done: number; total: number; meta: ReadMeta | null; item: string }) {
+  const t = useTheme();
+  const tr = useT();
+  const dir = useTextDir();
+  const wording = useWording();
+  const when = meta ? formatLastRead(meta.at, wording) : null;
+  return (
+    <Card>
+      {meta && when ? (
+        <Text style={[styles.small, { color: t.textDim }, dir]}>
+          {meta.done >= meta.total ? tr('asma.partFinished', { when }) : tr('read.lastStopped', { when, item: item || '—' })}
+        </Text>
+      ) : null}
+      <View style={styles.tally}>
+        <View style={styles.flex}>
+          <TallyRule progress={total ? done / total : 0} color={t.leaf} />
+        </View>
+        <Text style={[styles.mono, { color: t.textDim }]}>{`${done}/${total}`}</Text>
+      </View>
+      <Text style={[styles.small, { color: t.textDim }, dir]}>{tr('asma.readHintPart')}</Text>
+    </Card>
+  );
+}
+
+/** The tick under an item: tapped to mark it read, tapped again to take it back. */
+export function ReadTick({ done, onPress }: { done: boolean; onPress: () => void }) {
+  const t = useTheme();
+  const tr = useT();
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: done }}
+      accessibilityLabel={tr('lib.markRead')}
+      hitSlop={8}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.tick,
+        { borderColor: done ? t.leaf : t.line, backgroundColor: done ? `${t.leaf}24` : 'transparent' },
+        pressed && styles.pressed,
+      ]}>
+      <Ionicons name={done ? 'checkmark-circle' : 'ellipse-outline'} size={17} color={done ? t.leaf : t.textDim} />
+      <Text style={[styles.tickText, { color: done ? t.leaf : t.textDim }]}>{tr(done ? 'lib.read' : 'lib.markRead')}</Text>
+    </Pressable>
+  );
+}
+
+/** "Last read · Sleeping — yesterday", and a way straight back to it. */
+export function LastReadRow({ name, line, onPress }: { name: string; line: string; onPress: () => void }) {
+  const t = useTheme();
+  const tr = useT();
+  const dir = useTextDir();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => {
+        hapticSelect();
+        onPress();
+      }}
+      style={({ pressed }) => [styles.last, panel(t), { borderColor: `${t.gold}80` }, pressed && styles.pressed]}>
+      <Ionicons name="bookmark-outline" size={18} color={t.gold} />
+      <View style={styles.flex}>
+        <Text style={[styles.lastName, { color: t.gold }, dir]}>{`${tr('asma.lastRead')} · ${name}`}</Text>
+        <Text style={[styles.small, { color: t.textDim }, dir]}>{line}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={t.textDim} />
+    </Pressable>
+  );
+}
+
+/**
+ * Start again for a whole page of sections. Asked first, unlike one section's
+ * own: this clears weeks of ticks at a tap.
+ */
+export function StartAgainAll({ body, onReset }: { body: string; onReset: () => void }) {
+  const t = useTheme();
+  const tr = useT();
+  const dir = useTextDir();
+  const [asking, setAsking] = useState(false);
+  return (
+    <>
+      <Button label={tr('dua.startAgain')} icon="refresh-outline" variant="ghost" onPress={() => setAsking(true)} />
+      <Sheet visible={asking} onClose={() => setAsking(false)}>
+        <Text style={[styles.ask, { color: t.text }, dir]}>{body}</Text>
+        <Button
+          label={tr('dua.startAgain')}
+          icon="refresh-outline"
+          onPress={() => {
+            setAsking(false);
+            onReset();
+          }}
+        />
+        <Button label={tr('common.cancel')} variant="ghost" onPress={() => setAsking(false)} />
+      </Sheet>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1, minWidth: 0 },
+  small: { fontSize: font.sm },
+  tally: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  mono: { fontFamily: fonts.mono, fontSize: font.sm },
+  tick: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    borderWidth: 1,
+    borderRadius: radius.pill,
+    paddingVertical: 5,
+    paddingHorizontal: space.md,
+  },
+  tickText: { fontSize: font.sm, fontWeight: '600' },
+  last: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderWidth: 1, borderRadius: radius.md, padding: space.md },
+  lastName: { fontSize: font.sm, fontWeight: '700' },
+  ask: { fontSize: font.md, lineHeight: Math.round(font.md * 1.5) },
+  pressed: { opacity: 0.6 },
+});

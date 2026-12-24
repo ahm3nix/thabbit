@@ -1,0 +1,153 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1785403094638,
+      "tag": "0000_flaky_mojo",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1785669339652,
+      "tag": "0001_lean_famine",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1785843583981,
+      "tag": "0002_amused_tyger_tiger",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1785843602707,
+      "tag": "0003_steep_bloodscream",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1785935225804,
+      "tag": "0004_purple_magdalene",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1786360908238,
+      "tag": "0005_lively_blockbuster",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1786362554447,
+      "tag": "0006_glossy_fallen_one",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1786525338772,
+      "tag": "0007_broad_blazing_skull",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1786731603304,
+      "tag": "0008_familiar_miracleman",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1786814475626,
+      "tag": "0009_hot_ben_urich",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1789123892274,
+      "tag": "0010_damp_komodo",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1789131796989,
+      "tag": "0011_melodic_scarlet_spider",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1790681944359,
+      "tag": "0012_talented_riptide",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1790757183105,
+      "tag": "0013_drop_credits_on_logged_pages",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1790758963339,
+      "tag": "0014_line_days",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1791529578355,
+      "tag": "0015_slips",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1791634895375,
+      "tag": "0016_read_earlier",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1792656474278,
+      "tag": "0017_hadith_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1792853274836,
+      "tag": "0018_category_days",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1793530041737,
+      "tag": "0019_slip_words",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1793700925013,
+      "tag": "0020_hadith_reads_per_day",
+      "breakpoints": true
+    }
+  ]
+}

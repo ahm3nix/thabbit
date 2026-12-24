@@ -1,0 +1,12 @@
+--- Hand-written: drizzle-kit generates schema, not intent.
+---
+--- No data step. NULL means "any category", which is exactly what every goal
+--- made before this column existed meant, so existing rows are already correct.
+---
+--- `on delete set null` is put back by hand — drizzle-kit drops it from an ALTER
+--- — but it is belt and braces: src/db/client.ts never runs
+--- `PRAGMA foreign_keys = ON`, so on a device it does not fire. What actually
+--- keeps a goal from pointing at a category that is gone is `removalMode`,
+--- which archives rather than deletes, and the Goals screen resolving the id at
+--- render time.
+ALTER TABLE `goals` ADD `category_id` integer REFERENCES categories(id) ON DELETE set null;

@@ -1,0 +1,49 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Prayer alarms: see AlarmScheduler. Exact-alarm permissions are in app.json. -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+  <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <uses-permission android:name="android.permission.VIBRATE" />
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+  <!-- "Display over other apps": lets AlarmService open the alarm screen while the phone is in use. -->
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+  <!--
+    directBootAware: after a restart the phone is "locked" until the first unlock,
+    and nothing that is not direct-boot aware runs. On 2026-12-01 the phone reset
+    itself at 04:37, sat locked through Fajr, and the adhan was lost: the alarms
+    were only re-armed by BOOT_COMPLETED, which waits for the unlock. These four
+    run locked; AlarmStore keeps its entries in device-protected storage so they
+    can read them, and MainApplication skips React Native until the unlock.
+  -->
+  <application>
+    <receiver android:name="expo.modules.taahudalarm.AlarmReceiver" android:exported="false" android:directBootAware="true" />
+    <receiver android:name="expo.modules.taahudalarm.BootReceiver" android:exported="true" android:directBootAware="true">
+      <intent-filter>
+        <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+      </intent-filter>
+    </receiver>
+    <service
+      android:name="expo.modules.taahudalarm.AlarmService"
+      android:exported="false"
+      android:directBootAware="true"
+      android:foregroundServiceType="mediaPlayback" />
+    <activity
+      android:name="expo.modules.taahudalarm.AlarmActivity"
+      android:exported="false"
+      android:directBootAware="true"
+      android:excludeFromRecents="true"
+      android:launchMode="singleTask"
+      android:taskAffinity="com.taahud.app.alarm"
+      android:showWhenLocked="true"
+      android:turnScreenOn="true"
+      android:screenOrientation="portrait"
+      android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
+  </application>
+</manifest>

@@ -1,0 +1,69 @@
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# generated native folders
+/ios
+/android
+
+# build-pages.mjs response cache (regenerate with npm run pages:build)
+scripts/.cache/
+scripts/__pycache__/
+scripts/translate/__pycache__/
+
+# Mushaf page images: ~136MB of build output, regenerate from the source PDF
+# with `npm run mushaf:build`. src/mushaf/pages.gen.ts IS committed.
+assets/mushaf/
+assets/mushaf-madina/
+assets/mushaf-indopak/
+scripts/.mushaf-work/
+
+# Signing keys - never commit. The real key lives in hifz-tracker-keys/ beside
+# this repo (../hifz-tracker-keys/), not in $HOME. Losing it means every future
+# build is a different app to Android and cannot be installed over this one.
+*.keystore
+*.jks
+keystore.properties
+
+# Built preview pages — regenerate with design-preview/build.py
+design-preview/dist/
+
+# The hadith database is rebuilt by `npm run hadith:books` (~110MB, over
+# GitHub's file limit); its download cache sits beside the script.
+assets/hadith/*.db
+scripts/.cache/
+modules/*/android/build/

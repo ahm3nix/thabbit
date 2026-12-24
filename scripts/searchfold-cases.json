@@ -1,0 +1,12 @@
+[
+  {"kind": "arabic", "in": "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ", "out": "الله لا اله الا هو الحي القيوم"},
+  {"kind": "arabic", "in": "الحی القیوم", "out": "الحي القيوم"},
+  {"kind": "arabic", "in": "إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ", "out": "انما الاعمال بالنيات"},
+  {"kind": "arabic", "in": "نیت", "out": "نيت"},
+  {"kind": "arabic", "in": "کتاب الصلاۃ", "out": "كتاب الصلاه"},
+  {"kind": "arabic", "in": "مؤمن، ـــ صلاة!", "out": "مومن صلاه"},
+  {"kind": "latin", "in": "The Throne", "out": "the throne"},
+  {"kind": "latin", "in": "Al-Fātiḥah's", "out": "al fatihahs"},
+  {"kind": "latin", "in": "  Narrated 'Umar:  ", "out": "narrated umar"},
+  {"kind": "latin", "in": "Ismāʿīl and Ismā'īl", "out": "ismail and ismail"}
+]
