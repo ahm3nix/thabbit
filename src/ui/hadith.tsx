@@ -256,7 +256,7 @@ function NawawiTitles({ h, langs, color }: { h: Hadith; langs: readonly HadithLa
 /**
  * A way to report an error in the public build's own hadith translation, whenever
  * English or Urdu is showing: it opens a new issue on the app's GitHub page with
- * the book and number filled in. What the translation is, and to ask an alim, is
+ * the book and number filled in. What the translation is, is
  * said once on the Sources page and not under every hadith (2026-12-25).
  */
 export function OwnTranslationNote({ langs, book, num }: { langs: readonly HadithLang[]; book: BookId; num: string }) {

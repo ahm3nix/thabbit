@@ -39,7 +39,7 @@
 <h2 align="center">Please know · تنبيه</h2>
 
 > [!IMPORTANT]
-> For mistakes or questions about a translation, report it or contact an alim.
+> For mistakes or questions about a translation, [report it](https://github.com/ahm3nix/thabbit/issues/new).
 >
 > Found a mistake? [Open an issue](https://github.com/ahm3nix/thabbit/issues/new) with the book and number, or the surah and ayah.
 
