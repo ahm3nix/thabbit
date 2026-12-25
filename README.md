@@ -53,6 +53,10 @@
 - Hadith Arabic: [hadith-api](https://github.com/fawazahmed0/hadith-api)
 - Prayer times: the adhan library (Batoul Apps); towns from [GeoNames](https://www.geonames.org), CC BY 4.0
 
+**Licence.** Copyright (C) 2026 ahm3nix. The app's own code is free software under the [GNU General Public License, version 3](LICENSE): you may use, change and share it, and if you share your version you must share its code under the same licence. It comes with no warranty.
+
+This covers the code only. The Qur'an text, translations, tafsir, hadith, fonts, sounds and pictures, and the libraries in `vendor/`, are not under the GPL and keep their own terms. The project began from the [Expo template](docs/licences/expo-template-MIT.txt) (MIT).
+
 The full list is in the app under Settings, Sources. These works belong to the people named and stay under their own terms. If you hold rights in something here and object to its use, open an issue and it will be removed.
 
 <p align="center"><img src="docs/art/divider.svg" width="620" alt=""></p>
