@@ -11,7 +11,7 @@ import {
   SETTING_GENDER,
   SETTING_LANGUAGE,
   SETTING_STRENGTH_BACKFILLED,
-  SETTING_THEME,
+  SETTING_READER_DARK, SETTING_THEME,
 } from '@/db/seed';
 import { backfillPageState } from '@/db/schedule';
 import { prayerConfigFrom } from '@/db/prayer';
@@ -21,7 +21,7 @@ import { featuresFromSettings, useFeaturePrefs } from '@/state/featurePrefs';
 import { msUntilNextDay, refreshToday, setFajrPlace, today, useDevClock } from '@/state/devClock';
 import { hydrateLang } from '@/state/langPrefs';
 import { hydrateGender } from '@/state/genderPrefs';
-import { hydrateTheme } from '@/state/themePrefs';
+import { hydrateReaderDark, hydrateTheme } from '@/state/themePrefs';
 import { FONT_ASSETS, font, space, useTheme, SectionContext } from '@/theme';
 
 import { Intro } from './Intro';
@@ -87,6 +87,7 @@ export function Boot({ children }: { children: ReactNode }) {
     void (async () => {
       const settings = await getAllSettings();
       hydrateTheme(settings.get(SETTING_THEME));
+      hydrateReaderDark(settings.get(SETTING_READER_DARK));
       hydrateLang(settings.get(SETTING_LANGUAGE));
       // Before the reminders: a channel's voice is chosen by it.
       hydrateGender(settings.get(SETTING_GENDER));

@@ -4,12 +4,13 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { readSettingSync } from '@/db/client';
-import { SETTING_GENDER, SETTING_LANGUAGE, SETTING_THEME } from '@/db/seed';
+import { SETTING_GENDER, SETTING_LANGUAGE, SETTING_READER_DARK, SETTING_THEME } from '@/db/seed';
 import { hydrateGender } from '@/state/genderPrefs';
 import { APP_NAME } from '@/mushaf/edition';
 import { hydrateLang, useLang, useT } from '@/state/langPrefs';
-import { hydrateTheme } from '@/state/themePrefs';
-import { font, fonts, SectionContext, sectionOf, useTheme } from '@/theme';
+import { useShellTheme } from '@/lib/useShellTheme';
+import { hydrateReaderDark, hydrateTheme } from '@/state/themePrefs';
+import { font, fonts, SectionContext, sectionOf } from '@/theme';
 import { Boot } from '@/ui/Boot';
 import { HeaderSearch } from '@/ui/SearchButton';
 
@@ -20,13 +21,14 @@ import { HeaderSearch } from '@/ui/SearchButton';
  * from its own read once the database is up, which is harmless.
  */
 hydrateTheme(readSettingSync(SETTING_THEME));
+hydrateReaderDark(readSettingSync(SETTING_READER_DARK));
 hydrateLang(readSettingSync(SETTING_LANGUAGE));
 hydrateGender(readSettingSync(SETTING_GENDER));
 
 const hadithSearch = () => <HeaderSearch tab="hadith" />;
 
 export default function RootLayout() {
-  const t = useTheme();
+  const t = useShellTheme();
   const tr = useT();
   const lang = useLang();
 

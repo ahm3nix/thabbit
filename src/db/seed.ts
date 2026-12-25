@@ -42,6 +42,8 @@ export const SETTING_DEFAULTS_CLEARED = 'defaults_cleared';
  * copy and explains why there are two.
  */
 export const SETTING_THEME = 'theme';
+/** The mushaf dark on its own while the app is light: '1' or '0'. */
+export const SETTING_READER_DARK = 'reader_dark';
 /**
  * Interface language — `system`, `en` or `ar`. Same arrangement as the theme:
  * the settings row is the record, `src/state/langPrefs.ts` holds the live copy,

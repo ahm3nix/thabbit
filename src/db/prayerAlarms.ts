@@ -1,3 +1,4 @@
+import { AFTER_RING_MS } from '@/lib/reminderPlan';
 import { alarmsAvailable, setAlarmSchedule } from '../../modules/taahud-alarm';
 
 import { DAILY_SECTIONS, meaningOf } from '@/lib/dailyDuas';
@@ -98,22 +99,25 @@ export function alarmWords(): AlarmWords {
  * Hands the next week of prayer alarms to the native module — the adhan, the
  * full alarms, Ishraq and Eid. Returns false where the module is not built in
  * (jest, an old build), and the caller then keeps the adhan on
- * expo-notifications as before.
+ * expo-notifications as before. Otherwise the times they sound, with those of the
+ * last few minutes, so that a reminder moved off one is not lost meanwhile.
  */
-export async function syncPrayerAlarms(): Promise<boolean> {
+export async function syncPrayerAlarms(): Promise<number[] | false> {
   if (!alarmsAvailable) return false;
+  const now = Date.now();
+  const since = new Date(now - 2 * AFTER_RING_MS);
   const s = await getAllSettings();
   const get = (k: string) => s.get(k);
   const config = prayerConfigFrom(get);
   const on = useFeaturePrefs.getState().features.prayer && get(PRAYER_ALERT_KEY) === 'on';
   if (!on || !config) {
     await setAlarmSchedule([]);
-    return true;
+    return [];
   }
   const entries = planPrayerAlarms({
     config,
     today: today(),
-    now: new Date(),
+    now: since,
     modes: parseModes(get(PRAYER_MODE_KEY), get(PRAYER_ALERT_WHICH_KEY)),
     options: parseAlarmOptions(get),
     wake: parseWakeOptions(get),
@@ -128,7 +132,7 @@ export async function syncPrayerAlarms(): Promise<boolean> {
   const iqama = planIqamaReminders({
     config,
     today: today(),
-    now: new Date(),
+    now: since,
     iqama: parseIqama(get(PRAYER_IQAMA_KEY)),
     jumuah: get(PRAYER_JUMUAH_TIME_KEY),
     remind: parseIqamaRemind(get(PRAYER_IQAMA_REMIND_KEY)),
@@ -141,6 +145,7 @@ export async function syncPrayerAlarms(): Promise<boolean> {
     body: (at) => tr('iqama.remindBody', { time: formatPrayerTime(at, localeTag(l)) }),
     fixed: alarmWords().fixed,
   });
-  await setAlarmSchedule([...entries, ...iqama].sort((a, b) => a.at - b.at));
-  return true;
+  const all = [...entries, ...iqama].sort((a, b) => a.at - b.at);
+  await setAlarmSchedule(all.filter((e) => e.at > now));
+  return all.map((e) => e.at);
 }

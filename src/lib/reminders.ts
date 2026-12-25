@@ -238,9 +238,11 @@ export async function syncReminders(
   prayer: PrayerConfig | null = null,
   /** The prayers the adhan rings for — see `parseAlertPrayers`. */
   which: readonly PrayerName[] = ALERT_PRAYERS,
+  /** When the adhan and iqama sound: no reminder chimes over them. */
+  rings: readonly number[] = [],
 ): Promise<void> {
   const now = new Date();
-  const plan = planReminders({ sources, today: today(), now });
+  const plan = planReminders({ sources, today: today(), now, rings });
   const adhan = prayer ? planPrayerAlerts(prayer, today(), now, PRAYER_ALERT_DAYS, which) : [];
 
   const queued = (await Notifications.getAllScheduledNotificationsAsync())

@@ -66,3 +66,12 @@ describe('public build lines', () => {
     expect(ayahAt(3, 0.03, top + 14.5 * pitch)).toEqual({ surah: 2, ayah: 16 });
   });
 });
+
+describe('sideways pages', () => {
+  // 2026-12-24: the moving sky beside each leaf kept the UI thread 90% busy and the app froze.
+  it('has nothing animated beside the page', () => {
+    const { readFileSync } = jest.requireActual('fs');
+    const src = readFileSync(`${process.cwd()}/src/ui/MushafPage.public.tsx`, 'utf8');
+    expect(src).not.toMatch(/HeroSky|reanimated|useLoop/);
+  });
+});

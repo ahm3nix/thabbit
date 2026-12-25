@@ -3,10 +3,9 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 
 import { PAGE_SHAPE } from '@/mushaf/live/layout';
-import { leafFit, livePageOf, PALETTE, useLiveFonts } from '@/mushaf/live/LivePage';
+import { livePageOf, PALETTE, useLiveFonts } from '@/mushaf/live/LivePage';
 import { useT } from '@/state/langPrefs';
 import { useTheme } from '@/theme';
-import { HeroSky } from '@/ui/HeroSky';
 
 /**
  * The public build's mushaf page: DigitalKhatt's Madina mushaf drawn as text
@@ -119,19 +118,8 @@ export function MushafPage({
   const onLongPress = (e: GestureResponderEvent) =>
     onAyahPress?.(page, e.nativeEvent.locationX / boxW, e.nativeEvent.locationY / boxH);
 
-  // A sideways leaf wider than the page: the outer side is the app's own sky.
-  const fit = leafFit(page, boxW, boxH);
-  const outer = boxW - fit.w;
-
   return (
     <View style={[{ width: boxW, height: boxH, backgroundColor: k.paper }, styles.clip]}>
-      {outer >= 8 ? (
-        <View pointerEvents="none" style={[styles.side, { width: outer }, fit.x > 0 ? { left: 0 } : { right: 0 }]}>
-          <HeroSky scenery>
-            <View />
-          </HeroSky>
-        </View>
-      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={tr('read.pageA11y', { page })}
@@ -153,8 +141,8 @@ export function MushafPage({
           style={[
             styles.focus,
             {
-              left: fit.x,
-              width: fit.w,
+              left: 0,
+              width: boxW,
               top: focus.top * boxH,
               height: Math.max(0, (focus.bottom - focus.top) * boxH),
               backgroundColor: k.mark,
@@ -170,7 +158,7 @@ export function MushafPage({
           pointerEvents="none"
           style={[
             styles.cover,
-            { left: fit.x, width: fit.w, top: cover * boxH, backgroundColor: k.cover, borderTopColor: k.gold },
+            { left: 0, width: boxW, top: cover * boxH, backgroundColor: k.cover, borderTopColor: k.gold },
           ]}
         />
       ) : null}
@@ -180,7 +168,6 @@ export function MushafPage({
 
 const styles = StyleSheet.create({
   clip: { overflow: 'hidden' },
-  side: { position: 'absolute', top: 0, bottom: 0 },
   focus: {
     position: 'absolute',
     borderTopWidth: StyleSheet.hairlineWidth,

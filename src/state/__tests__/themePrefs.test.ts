@@ -1,5 +1,5 @@
 import { translate } from '@/lib/i18n';
-import { parseThemeMode, prefersDark, THEME_MODES } from '../themePrefs';
+import { parseThemeMode, prefersDark, sectionDark, THEME_MODES } from '../themePrefs';
 
 describe('prefersDark', () => {
   it('follows the phone on system', () => {
@@ -36,4 +36,13 @@ describe('parseThemeMode', () => {
 it('labels every mode, so the settings row can never render undefined', () => {
   // Named from the catalogue now, so this checks the three keys exist there.
   for (const m of THEME_MODES) expect(translate('en', `theme.${m}`)).toBeTruthy();
+});
+
+describe('the reader dark on its own', () => {
+  it('darkens only the reader, and never lightens a dark app', () => {
+    expect(sectionDark(false, 'read', true)).toBe(true);
+    expect(sectionDark(false, 'today', true)).toBe(false);
+    expect(sectionDark(false, 'read', false)).toBe(false);
+    expect(sectionDark(true, 'read', false)).toBe(true);
+  });
 });

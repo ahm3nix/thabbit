@@ -26,7 +26,7 @@ import {
 import { recordDwell, undoPageRead, type ReadReceipt } from '@/db/reading';
 import { queueReminderSync } from '@/db/reminders';
 import { type Category } from '@/db/schema';
-import { SETTING_LAST_READ_PAGE } from '@/db/seed';
+import { SETTING_LAST_READ_PAGE, SETTING_READER_DARK } from '@/db/seed';
 import { putSetting, settingsQuery } from '@/db/settings';
 
 import {
@@ -70,7 +70,8 @@ import { useToday } from '@/state/devClock';
 import { useFeature } from '@/state/featurePrefs';
 import { useT } from '@/state/langPrefs';
 import { DIM_LEVELS, dimOpacity, isDualPage, useReaderPrefs } from '@/state/readerPrefs';
-import { font, fonts, radius, space, useTheme, type Theme } from '@/theme';
+import { useThemePrefs } from '@/state/themePrefs';
+import { font, fonts, radius, space, useAppDark, useTheme, type Theme } from '@/theme';
 import { CategoryPicker } from '@/ui/CategoryPicker';
 import { Body, Button, Chip, IconButton, nameStyle } from '@/ui/kit';
 import { MushafPage, TAJWID_KEY_CROP, pageAspect } from '@/ui/MushafPage';
@@ -112,6 +113,7 @@ const AUTO_HIDE_MS = 4000;
  */
 export default function ReadScreen() {
   const t = useTheme();
+  const appDark = useAppDark();
   const tr = useT();
   const router = useRouter();
   const today = useToday();
@@ -1919,7 +1921,7 @@ export default function ReadScreen() {
               onPress={cyclePageMode}
             />
             <ToolButton
-              icon={prefs.dimStep === 0 ? 'sunny-outline' : 'moon'}
+              icon={prefs.dimStep === 0 ? 'sunny-outline' : 'partly-sunny-outline'}
               caption={
                 prefs.dimStep === 0 ? tr('read.bright') : tr('read.dim', { step: prefs.dimStep })
               }
@@ -1928,6 +1930,23 @@ export default function ReadScreen() {
               theme={t}
               onPress={prefs.cycleDim}
             />
+            {/* The page dark on its own, his ask of 2026-12-24. Not offered in
+                the dark theme, where the page already is. */}
+            {appDark ? null : (
+              <ToolButton
+                icon={t.dark ? 'moon' : 'moon-outline'}
+                caption={tr('theme.dark')}
+                a11y={tr(t.dark ? 'read.darkOffA11y' : 'read.darkOnA11y')}
+                metrics={metrics}
+                theme={t}
+                onPress={() => {
+                  void hapticSelect();
+                  const on = !t.dark;
+                  useThemePrefs.getState().setReaderDark(on);
+                  void putSetting(SETTING_READER_DARK, on ? '1' : '0');
+                }}
+              />
+            )}
             {/*
               Reciting lives up here with the other two, not down beside Log.
 

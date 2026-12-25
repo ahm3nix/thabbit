@@ -29,11 +29,16 @@ export const DEFAULT_THEME: ThemeMode = 'dark';
 type ThemePrefs = {
   mode: ThemeMode;
   setMode: (mode: ThemeMode) => void;
+  /** The reader drawn dark while the app is light: the moon in its top bar (2026-12-24). */
+  readerDark: boolean;
+  setReaderDark: (on: boolean) => void;
 };
 
 export const useThemePrefs = create<ThemePrefs>((set) => ({
   mode: DEFAULT_THEME,
   setMode: (mode) => set({ mode }),
+  readerDark: false,
+  setReaderDark: (readerDark) => set({ readerDark }),
 }));
 
 /** Narrow selector, so a colour scheme change doesn't re-render on unrelated state. */
@@ -47,6 +52,13 @@ export const useThemeMode = (): ThemeMode => useThemePrefs((s) => s.mode);
  */
 export function hydrateTheme(saved: string | undefined) {
   useThemePrefs.getState().setMode(parseThemeMode(saved));
+}
+
+export const useReaderDark = (): boolean => useThemePrefs((s) => s.readerDark);
+
+/** The reader's own dark switch, saved as '1' or '0'. */
+export function hydrateReaderDark(saved: string | undefined) {
+  useThemePrefs.getState().setReaderDark(saved === '1');
 }
 
 export function parseThemeMode(value: string | undefined): ThemeMode {
@@ -64,4 +76,9 @@ export function parseThemeMode(value: string | undefined): ThemeMode {
 export function prefersDark(mode: ThemeMode, system: string | null | undefined): boolean {
   if (mode === 'system') return system === 'dark';
   return mode === 'dark';
+}
+
+/** As {@link prefersDark}, for one section: the reader may be dark on its own. */
+export function sectionDark(appDark: boolean, section: string, readerDark: boolean): boolean {
+  return appDark || (section === 'read' && readerDark);
 }

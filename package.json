@@ -1,6 +1,5 @@
 {
   "name": "thabbit",
-  "license": "GPL-3.0-only",
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
@@ -67,5 +66,6 @@
   "jest": {
     "preset": "jest-expo"
   },
-  "private": true
+  "private": true,
+  "license": "GPL-3.0-only"
 }

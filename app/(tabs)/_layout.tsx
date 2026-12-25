@@ -6,11 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFeature } from '@/state/featurePrefs';
 import { useT } from '@/state/langPrefs';
 import { useReaderPrefs } from '@/state/readerPrefs';
-import { barGround, display, font, fonts, SECTION_ACCENT, SectionContext, sectionOf, type Section, space, useTheme } from '@/theme';
+import { barGround, display, font, fonts, SECTION_ACCENT, SectionContext, sectionOf, type Section, space } from '@/theme';
+import { useShellTheme } from '@/lib/useShellTheme';
 import { TabInset } from '@/ui/tabInset';
 
 export default function TabsLayout() {
-  const t = useTheme();
+  const t = useShellTheme();
   const tr = useT();
   const router = useRouter();
   // Tapping the page hides the reader's own chrome; the tab bar goes with it, so
@@ -169,7 +170,7 @@ const DOCKED_HEIGHT = 49;
  * it always was and the bar does not shift as you move between tabs.
  */
 function TabIcon({ name, color, focused }: { name: keyof typeof Ionicons.glyphMap; color: ColorValue; focused: boolean }) {
-  const t = useTheme();
+  const t = useShellTheme();
   return (
     <View
       style={[

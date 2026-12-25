@@ -343,24 +343,27 @@ export function drawLivePage(
   return boxes;
 }
 
-/** How far a sideways leaf may widen the text — his pick, "Gentle". */
-export const MAX_WIDEN = 1.3;
+/**
+ * How far a sideways leaf may widen the letters. The leaf always fills its half
+ * of the screen (his word, 2026-12-24: "should be full on screen"); past this
+ * the rest of the width goes between the words, not into their shapes.
+ */
+export const MAX_WIDEN = 1.5;
 
 /**
- * Where page `page` sits in a box of `W` × `H`. A sideways leaf is wider than
- * the page's shape; the text widens by at most {@link MAX_WIDEN}, and the page
- * is drawn against the fold — an odd page is the right-hand leaf, so it hugs
- * its left edge — leaving the outer side for the scenery.
+ * Where a page sits in a box of `W` × `H`: across all of it. Until 2026-12-24 a
+ * sideways leaf stopped at 1.3× with an animated sky down the outer side, one
+ * per mounted leaf. On his phone that kept the UI thread 90% busy (18% upright)
+ * and the app stopped answering after the phone was turned. Nothing animated
+ * belongs beside a page.
  */
-export function leafFit(page: number, W: number, H: number) {
+export function leafFit(W: number, H: number) {
   const natural = H * PAGE_SHAPE;
-  const w = Math.min(W, natural * MAX_WIDEN);
-  const x = W - w < 1 ? 0 : page % 2 ? 0 : W - w;
-  return { x, w, widen: w / natural };
+  return { widen: Math.min(W / natural, MAX_WIDEN) };
 }
 
 /**
- * Records a page into a box of `W` × `H` once, at its {@link leafFit}. The
+ * Records a page into a box of `W` × `H` once, filling it ({@link leafFit}). The
  * picture is what the page shows and what the curl turns; the boxes are in the
  * box's coordinates.
  */
@@ -371,14 +374,10 @@ export function recordLivePage(
   H: number,
   style: LiveStyle,
 ): { picture: SkPicture; boxes: WordBox[] } {
-  const fit = leafFit(page, W, H);
+  const fit = leafFit(W, H);
   const rec = Skia.PictureRecorder();
   const canvas = rec.beginRecording(Skia.XYWHRect(0, 0, W, H));
-  canvas.translate(fit.x, 0);
-  const boxes = drawLivePage(canvas, fonts, page - 1, fit.w, H, style, fit.widen).map((b) => ({
-    ...b,
-    x: b.x + fit.x,
-  }));
+  const boxes = drawLivePage(canvas, fonts, page - 1, W, H, style, fit.widen);
   return { picture: rec.finishRecordingAsPicture(), boxes };
 }
 

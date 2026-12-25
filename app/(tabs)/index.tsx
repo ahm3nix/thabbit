@@ -3,7 +3,6 @@ import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { Redirect, useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useSharedValue } from 'react-native-reanimated';
 
 import { Text } from '@/ui/AppText';
 import { coveredPagesQuery } from '@/db/bookmark';
@@ -64,8 +63,6 @@ function formatGoal(n: number): string {
 }
 
 export default function TodayScreen() {
-  // The page's scroll, for the header's depth: the sky sinks as you scroll.
-  const scrollY = useSharedValue(0);
   // Resolved during boot, so this decides once rather than redirecting twice.
   const onboarded = useOnboarded();
   const t = useTheme();
@@ -312,9 +309,9 @@ export default function TodayScreen() {
   });
 
   return (
-    <Screen scrollY={scrollY}>
+    <Screen>
       {/* The date under the mihrab, in the sky the redesign is built round. */}
-      <HeroSky scrollY={scrollY}>
+      <HeroSky>
         {/* Tapped to match the local moon sighting — see `app/hijri.tsx`. */}
         <Pressable
           accessibilityRole="button"

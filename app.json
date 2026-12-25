@@ -55,7 +55,8 @@
         "expo-notifications",
         {
           "sounds": [
-            "./assets/sounds/adhan.wav"
+            "./assets/sounds/adhan.wav",
+            "./assets/sounds/public/iqama.wav"
           ]
         }
       ],

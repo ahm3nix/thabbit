@@ -304,6 +304,23 @@ export function reminderInstant(day: DayStr, time: ReminderTime): Date {
   return d;
 }
 
+/** A reminder this close before an adhan or iqama, or this soon after, waits until it is over. */
+const BEFORE_RING_MS = 60_000;
+export const AFTER_RING_MS = 5 * 60_000;
+
+/**
+ * Moved off the adhan. The evening routine "at Asr" chimed on the adhan's own
+ * second (his report, 2026-12-25: "it should be adhan only"), and any reminder
+ * can land on one, since the prayer times move through the year.
+ */
+export function clearOfRings(at: Date, rings: readonly number[]): Date {
+  let ms = at.getTime();
+  for (const ring of [...rings].sort((a, b) => a - b)) {
+    if (ms > ring - BEFORE_RING_MS && ms < ring + AFTER_RING_MS) ms = ring + AFTER_RING_MS;
+  }
+  return ms === at.getTime() ? at : new Date(ms);
+}
+
 /**
  * The queue as it should stand right now.
  *
@@ -327,12 +344,15 @@ export function planReminders({
   now,
   horizonDays = HORIZON_DAYS,
   maxScheduled = MAX_SCHEDULED,
+  rings = [],
 }: {
   sources: readonly ReminderSource[];
   today: DayStr;
   now: Date;
   horizonDays?: number;
   maxScheduled?: number;
+  /** When the adhan and iqama sound, those of the last few minutes included. */
+  rings?: readonly number[];
 }): PlannedReminder[] {
   /*
    * A finished range keeps one slot, and only if something has gone quiet.
@@ -381,7 +401,7 @@ export function planReminders({
       if (weekdays && !weekdays.includes(parseDay(day).getDay())) continue;
       if (i === 0 && skipToday) continue;
       for (const time of source.timesOn && i > 0 ? source.timesOn(day) : times) {
-        const at = reminderInstant(day, time);
+        const at = clearOfRings(reminderInstant(day, time), rings);
         if (i === 0 && at.getTime() <= now.getTime()) continue;
         plan.push({
           identifier: identifierFor(source.subject, day, several ? time : undefined),

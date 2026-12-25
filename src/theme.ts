@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 import { Platform, useColorScheme } from 'react-native';
 
-import { prefersDark, useThemeMode } from '@/state/themePrefs';
+import { prefersDark, sectionDark, useReaderDark, useThemeMode } from '@/state/themePrefs';
 import { useGender } from '@/state/genderPrefs';
 
 /**
@@ -538,6 +538,11 @@ export function withWash(t: Theme, woman: boolean): Theme {
   return t.dark ? washed.dark : washed.light;
 }
 
+/** Whether the app itself is dark, whatever the reader has been set to. */
+export function useAppDark(): boolean {
+  return prefersDark(useThemeMode(), useColorScheme());
+}
+
 /**
  * The one place the palette is chosen.
  *
@@ -545,13 +550,18 @@ export function withWash(t: Theme, woman: boolean): Theme {
  * single branch rather than a prop threaded through 27 files. `useColorScheme`
  * is still read on every render — it has to be, or picking "System" would stop
  * following the phone until the next launch.
+ *
+ * `at` is for what is drawn outside a screen, the tab bar and the status bar.
+ * See `useShellTheme`.
  */
-export function useTheme(): Theme {
+export function useTheme(at?: Section): Theme {
   const mode = useThemeMode();
   const system = useColorScheme();
   const woman = useGender() === 'woman';
-  const section = useContext(SectionContext);
-  if (prefersDark(mode, system)) return (woman ? darkWashedBy : darkBy)[section];
+  const readerDark = useReaderDark();
+  const here = useContext(SectionContext);
+  const section = at ?? here;
+  if (sectionDark(prefersDark(mode, system), section, readerDark)) return (woman ? darkWashedBy : darkBy)[section];
   return withWash(light, woman);
 }
 

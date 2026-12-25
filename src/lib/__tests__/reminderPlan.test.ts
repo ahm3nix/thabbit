@@ -1,4 +1,5 @@
 import {
+  clearOfRings,
   FRIDAY,
   HORIZON_DAYS,
   MIN_HORIZON_DAYS,
@@ -517,5 +518,27 @@ describe('a category read on chosen weekdays', () => {
   it('still settles on its target when one is named', () => {
     const plan = planReminders({ sources: [weekly({ goal: 2, read: 2, remaining: 10 })], today: FRI, now: FRI_MORNING });
     expect(plan.some((p) => p.day === FRI)).toBe(false);
+  });
+});
+
+describe('keeping clear of the adhan', () => {
+  // His report, 2026-12-25: a chime on the same second as the Asr adhan.
+  const adhan = new Date(2026, 7, 17, 15, 0).getTime();
+  const at = (h: number, m: number) => new Date(2026, 7, 17, h, m);
+
+  it('waits until five minutes after one, and leaves the rest alone', () => {
+    expect(clearOfRings(at(15, 0), [adhan])).toEqual(at(15, 5));
+    expect(clearOfRings(at(15, 4), [adhan])).toEqual(at(15, 5));
+    expect(clearOfRings(at(14, 58), [adhan])).toEqual(at(14, 58));
+    expect(clearOfRings(at(15, 5), [adhan])).toEqual(at(15, 5));
+  });
+
+  it('is not moved off the adhan on to the iqama', () => {
+    expect(clearOfRings(at(15, 0), [at(15, 5).getTime(), adhan])).toEqual(at(15, 10));
+  });
+
+  it('is still wanted while the adhan is sounding', () => {
+    const plan = planReminders({ sources: [category({ at: '15:00' })], today: TODAY, now: at(15, 2), rings: [adhan] });
+    expect(plan[0]).toMatchObject({ day: TODAY, at: at(15, 5) });
   });
 });

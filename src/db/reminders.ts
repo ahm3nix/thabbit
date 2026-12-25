@@ -3,7 +3,7 @@ import { and, asc, between, eq, sql } from 'drizzle-orm';
 import { inSpans, spansProgress } from '@/lib/bookmark';
 import { DAILY_SESSIONS, SESSIONS } from '@/lib/duaContent';
 import { countsKey, DEFAULT_REMIND, itemsDone, parseCounts, parseTargets, remindKey, REMIND_AT_ASR, remindValue, TARGETS_KEY } from '@/lib/duaRoutine';
-import { PRAYER_LOC_KEY, PRAYER_MADHAB_KEY, PRAYER_METHOD_KEY, prayerDay } from '@/lib/prayer';
+import { iqamaAt, parseIqama, PRAYER_IQAMA_KEY, PRAYER_LOC_KEY, PRAYER_MADHAB_KEY, PRAYER_METHOD_KEY, prayerDay } from '@/lib/prayer';
 import type { DayStr } from '@/lib/dates';
 import { parseReminderTime, type ReminderTime } from '@/lib/reminderTime';
 import { surahPages } from '@/lib/mushafNav';
@@ -55,11 +55,12 @@ async function runReminderSync(): Promise<void> {
     // The prayers ring from the native alarm clock where it is built in; the
     // expo queue then carries no adhan, and sheds any it still holds.
     const { syncPrayerAlarms } = await import('./prayerAlarms');
-    const nativeAlarms = await syncPrayerAlarms().catch(() => false);
+    const rings = await syncPrayerAlarms().catch(() => false as const);
     await syncReminders(
       await reminderSources(),
-      nativeAlarms ? null : await prayerAlertConfig().catch(() => null),
+      rings ? null : await prayerAlertConfig().catch(() => null),
       await prayerAlertWhich().catch(() => undefined),
+      rings || [],
     );
   } catch {
     // Nothing to report to: this runs on the way past, from boot and from a save
@@ -383,19 +384,23 @@ async function dueByCategory(ids: readonly number[]): Promise<Map<number, number
   return out;
 }
 
+/** Time to pray, after the iqama. */
+const AFTER_IQAMA_MS = 15 * 60_000;
+
 /**
- * Asr's time on each day, from the prayer place whether or not the adhan is on:
- * a reminder "at Asr" only needs to know when Asr is. No place, and it rings at
- * `fallback` instead.
+ * After the Asr prayer on each day: a quarter of an hour past its iqama, whether
+ * or not the adhan is on ("it should be after asr", 2026-12-25; it used to ring
+ * with the adhan). No place, and it rings at `fallback` instead.
  */
 async function asrTimes(fallback: string): Promise<(day: DayStr) => ReminderTime[]> {
   const values = new Map<string, string | undefined>();
-  for (const k of [PRAYER_LOC_KEY, PRAYER_METHOD_KEY, PRAYER_MADHAB_KEY]) values.set(k, await getSetting(k));
+  for (const k of [PRAYER_LOC_KEY, PRAYER_METHOD_KEY, PRAYER_MADHAB_KEY, PRAYER_IQAMA_KEY]) values.set(k, await getSetting(k));
   const config = prayerConfigFrom((k) => values.get(k));
+  const iqama = parseIqama(values.get(PRAYER_IQAMA_KEY));
   const fixed = parseReminderTime(fallback);
   return (day) => {
     if (!config) return fixed ? [fixed] : [];
-    const asr = prayerDay(config, day).asr;
-    return [{ hour: asr.getHours(), minute: asr.getMinutes() }];
+    const after = new Date(iqamaAt(day, prayerDay(config, day), 'asr', iqama, undefined).getTime() + AFTER_IQAMA_MS);
+    return [{ hour: after.getHours(), minute: after.getMinutes() }];
   };
 }

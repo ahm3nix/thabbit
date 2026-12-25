@@ -266,7 +266,7 @@ export function OwnTranslationNote({ langs, book, num }: { langs: readonly Hadit
   const subject = `${BOOK_NAME[book].ar} ${num}`;
   return (
     <View style={styles.text}>
-      <Text style={[styles.missing, { color: t.textDim }, dir]}>{tr('hadith.machineLabel')}</Text>
+      <Text style={[styles.missing, { color: t.textDim }, dir]}>{tr('hadith.ownTranslation')}</Text>
       <Pressable
         accessibilityRole="link"
         onPress={() => void Linking.openURL(`https://${tr('about.github')}/issues/new?title=${encodeURIComponent(subject)}`).catch(() => {})}>

@@ -39,7 +39,7 @@
 <h2 align="center">Please know · تنبيه</h2>
 
 > [!IMPORTANT]
-> The hadith translations and the word by word meanings are **machine translations from the Arabic, not yet reviewed by a scholar**. The Arabic is the source.
+> For mistakes or questions about a translation, report it or contact an alim.
 >
 > Found a mistake? [Open an issue](https://github.com/ahm3nix/thabbit/issues/new) with the book and number, or the surah and ayah.
 

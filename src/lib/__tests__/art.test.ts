@@ -118,3 +118,11 @@ describe('archLength', () => {
     expect(archLength(600, 520)).toBeCloseTo(2 * archLength(300, 260), 5);
   });
 });
+
+describe('the header', () => {
+  // 2026-12-24: its moving sky kept the UI thread 72% busy on his phone; he asked for it to be still.
+  it('has no animation', () => {
+    const { readFileSync } = jest.requireActual('fs');
+    expect(readFileSync(`${process.cwd()}/src/ui/HeroSky.tsx`, 'utf8')).not.toMatch(/reanimated|useLoop/);
+  });
+});
