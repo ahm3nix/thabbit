@@ -254,9 +254,10 @@ function NawawiTitles({ h, langs, color }: { h: Hadith; langs: readonly HadithLa
 }
 
 /**
- * The public build's own hadith translation says what it is under the text, and
- * offers a way to report an error, whenever English or Urdu is showing: it opens
- * a new issue on the app's GitHub page with the book and number filled in.
+ * A way to report an error in the public build's own hadith translation, whenever
+ * English or Urdu is showing: it opens a new issue on the app's GitHub page with
+ * the book and number filled in. What the translation is, and to ask an alim, is
+ * said once on the Sources page and not under every hadith (2026-12-25).
  */
 export function OwnTranslationNote({ langs, book, num }: { langs: readonly HadithLang[]; book: BookId; num: string }) {
   const t = useTheme();
@@ -266,7 +267,6 @@ export function OwnTranslationNote({ langs, book, num }: { langs: readonly Hadit
   const subject = `${BOOK_NAME[book].ar} ${num}`;
   return (
     <View style={styles.text}>
-      <Text style={[styles.missing, { color: t.textDim }, dir]}>{tr('hadith.ownTranslation')}</Text>
       <Pressable
         accessibilityRole="link"
         onPress={() => void Linking.openURL(`https://${tr('about.github')}/issues/new?title=${encodeURIComponent(subject)}`).catch(() => {})}>

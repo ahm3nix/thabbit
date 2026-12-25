@@ -21,9 +21,8 @@ import {
 import { wordLangs, WORDS_KEY } from '@/lib/words';
 import { HAS_WORDS } from '@/quran/words';
 import { ayahText, stepAyah, type AyahRef } from '@/quran/text';
-import { IS_PUBLIC_EDITION } from '@/mushaf/edition';
-import { useLang, useT, useTextDir } from '@/state/langPrefs';
-import { font, fonts, lineFor, radius, space, useTheme } from '@/theme';
+import { useLang, useT } from '@/state/langPrefs';
+import { font, fonts, radius, space, useTheme } from '@/theme';
 import { Text } from '@/ui/AppText';
 import { ArabicBlock, AyahMark, TafsirLink, TranslationLines } from '@/ui/dua';
 import { favKey } from '@/lib/favourites';
@@ -54,7 +53,6 @@ export function AyahPopup({
   const t = useTheme();
   const tr = useT();
   const lang = useLang();
-  const dir = useTextDir();
   const settings = useSettings();
   const picked = parseTranslation(settings.get(TRANSLATION_KEY), lang);
   const langs = translationsOnly(picked, lang);
@@ -127,14 +125,7 @@ export function AyahPopup({
           </View>
           <ScrollView ref={scroll} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
             {text && byWord ? (
-              <>
-                <WordByWord ayah={ayah} langs={wordLangs(langs, lang)} />
-                {IS_PUBLIC_EDITION ? (
-                  <Text style={[styles.wordsNote, { color: t.textDim, lineHeight: lineFor(lang, font.xs) }, dir]}>
-                    {tr('quran.wordsSourcePublic')}
-                  </Text>
-                ) : null}
-              </>
+              <WordByWord ayah={ayah} langs={wordLangs(langs, lang)} />
             ) : text ? (
               <ArabicBlock size={text.ar.length < 120 ? 24 : 21}>
                 {text.ar}
@@ -201,6 +192,5 @@ const styles = StyleSheet.create({
   step: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, padding: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingHorizontal: space.md, paddingTop: space.md },
   body: { padding: space.md, gap: space.sm },
-  wordsNote: { fontSize: font.xs },
   linkRow: { paddingTop: space.xs, alignItems: 'flex-start' },
 });

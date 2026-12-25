@@ -114,8 +114,8 @@ export function TranslationPanel({
           );
         })}
         <Text style={[styles.foot, { color: t.textDim, lineHeight: lineFor(lang, font.xs) }, dir]}>{tr(IS_PUBLIC_EDITION ? 'quran.sourcePublic' : 'quran.source')}</Text>
-        {byWord ? (
-          <Text style={[styles.foot, { color: t.textDim, lineHeight: lineFor(lang, font.xs) }, dir]}>{tr(IS_PUBLIC_EDITION ? 'quran.wordsSourcePublic' : 'quran.wordsSource')}</Text>
+        {byWord && !IS_PUBLIC_EDITION ? (
+          <Text style={[styles.foot, { color: t.textDim, lineHeight: lineFor(lang, font.xs) }, dir]}>{tr('quran.wordsSource')}</Text>
         ) : null}
         <Text style={[styles.foot, { color: t.textDim, lineHeight: lineFor(lang, font.xs) }, dir]}>{tr('quran.records')}</Text>
       </ScrollView>
