@@ -99,6 +99,13 @@ const NAMES = require('../hadith/chapterNames.gen.json') as Record<DbBookId, Rec
  * the app departs from the source's words, asked for by him on 2026-10-27 —
  * see `scripts/hadith/urdu-fixes.tsv` — so each says so under its Urdu.
  */
+const JOINED = require('../hadith/joined.gen.json') as Record<string, string>;
+
+/** The hadith this number's text is printed together with, or null when it has its own. */
+export function joinedWith(book: DbBookId, num: string): string | null {
+  return JOINED[`${book}_${num}`] ?? null;
+}
+
 const URDU_FIXED = new Set(require('../hadith/urduFixes.gen.json') as string[]);
 
 export function urduFixed(book: DbBookId, num: string): boolean {

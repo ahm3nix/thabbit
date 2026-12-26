@@ -14,6 +14,7 @@ import {
   withoutHadith,
   withoutQuran,
   withQuran,
+  type SlidRun,
   type HadithPack,
   type Installed,
   type PackBook,
@@ -132,6 +133,8 @@ export async function downloadQuran(pack: QuranPack): Promise<void> {
   }
 }
 
+const muslimRuns = () => require('../hadith/muslimMoves.gen.json') as SlidRun[];
+
 export async function downloadHadith(pack: HadithPack): Promise<void> {
   const key = `h:${pack.code}`;
   if (useDownloads.getState().jobs[key] && !useDownloads.getState().jobs[key].error) return;
@@ -145,7 +148,7 @@ export async function downloadHadith(pack: HadithPack): Promise<void> {
     for (const book of books) {
       const raw = (await fetchHadithBook(pack.code, book)) as Parameters<typeof splitHadith>[0];
       const index = book === 'nawawi' ? null : await chapterIndex(book as DbBookId);
-      const files = splitHadith(raw, (num) => (index ? index.get(num) : 0));
+      const files = splitHadith(raw, (num) => (index ? index.get(num) : 0), book === 'muslim' ? muslimRuns() : []);
       const dir = new Directory(part, book);
       for (const [ch, texts] of files) writeJson(dir, `${ch}.json`, texts);
       setJob(key, { done: ++done, total: books.length });

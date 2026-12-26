@@ -13,6 +13,7 @@ import {
   HADITH_LANGS,
   HADITH_TRANSLATION_KEY,
   hadithTitle,
+  joinedWith,
   serializeHadithLangs,
   toggleHadithLang,
   urduFixed,
@@ -331,10 +332,16 @@ export function BookHadithText({ h, langs: wanted }: { h: BookHadith; langs: rea
   const lang = useLang();
   const langs = bookHasBundledLangs(h.book) ? wanted : wanted.filter(isPackKey);
   const from = sahihBook(h);
+  const joined = joinedWith(h.book, h.num);
   return (
     <View style={styles.text}>
       <HadithGradeTag h={h} />
-      <ArabicBlock size={h.ar.length < 400 ? 22 : 20}>{h.ar}</ArabicBlock>
+      {h.ar ? (
+        <ArabicBlock size={h.ar.length < 400 ? 22 : 20}>{h.ar}</ArabicBlock>
+      ) : lang === 'ar' && joined ? (
+        // The English and Urdu columns say this themselves.
+        <Text style={[styles.missing, { color: t.textDim }, dir]}>{tr('hadith.joined', { n: joined })}</Text>
+      ) : null}
       {langs.includes('en') ? (
         h.en ? (
           <Text selectable style={[styles.en, { color: t.text }]}>

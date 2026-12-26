@@ -173,6 +173,33 @@ export function numText(n: number | string): string {
   return Number.isFinite(x) ? String(x) : String(n);
 }
 
+/** One run of Sahih Muslim numbers the source filed out of place; see `muslim_moves` in build-hadith-books.py. */
+export type SlidRun = { blank: string[]; from: Record<string, string[]> };
+
+/**
+ * Sahih Muslim with each text at its own number. hadith-api files some of it
+ * one to three numbers away, and a language made beside its Arabic slid with
+ * it. The sign is the run's empty number: a language empty there is put right,
+ * one with text there already follows the true numbers and is left alone. A run
+ * with no empty number (two texts swapped) follows what the rest of the book did.
+ */
+export function straightenMuslim(texts: Map<string, string>, runs: readonly SlidRun[]): Map<string, string> {
+  const has = (n: string) => !!texts.get(n)?.trim();
+  const slid = (r: SlidRun) => r.blank.every((n) => !has(n));
+  const signed = runs.filter((r) => r.blank.length);
+  const whole = signed.length > 0 && signed.every(slid);
+  const out = new Map(texts);
+  for (const run of runs) {
+    if (!(run.blank.length ? slid(run) : whole)) continue;
+    for (const [num, from] of Object.entries(run.from)) {
+      const text = from.filter(has).map((n) => texts.get(n)!.trim()).join('\n\n');
+      if (text) out.set(num, text);
+      else out.delete(num);
+    }
+  }
+  return out;
+}
+
 /**
  * One downloaded book, cut into one file per chapter of the bundled book —
  * joined on the printed number, as the bundled Urdu is, and filed under the
@@ -183,15 +210,19 @@ export function numText(n: number | string): string {
 export function splitHadith(
   raw: { hadiths?: { hadithnumber: number | string; text: string }[] },
   chapterOf: (num: string) => number | undefined,
+  slid: readonly SlidRun[] = [],
 ): Map<number, Record<string, string>> {
   const out = new Map<number, Record<string, string>>();
+  let texts = new Map<string, string>();
   for (const h of raw.hadiths ?? []) {
-    if (typeof h.text !== 'string' || !h.text.trim()) continue;
-    const num = numText(h.hadithnumber);
+    if (typeof h.text === 'string' && h.text.trim()) texts.set(numText(h.hadithnumber), h.text);
+  }
+  if (slid.length) texts = straightenMuslim(texts, slid);
+  for (const [num, text] of texts) {
     const ch = chapterOf(num);
     if (ch === undefined) continue;
     const file = out.get(ch) ?? {};
-    file[num] = h.text;
+    file[num] = text;
     out.set(ch, file);
   }
   return out;

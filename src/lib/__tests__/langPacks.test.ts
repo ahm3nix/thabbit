@@ -7,6 +7,8 @@ import {
   quranCatalogue,
   quranPackLabel,
   splitHadith,
+  straightenMuslim,
+  type SlidRun,
   splitQuran,
   withHadith,
   withoutQuran,
@@ -84,6 +86,18 @@ describe('downloaded hadith languages', () => {
       (n) => chapters.get(n),
     );
     expect([...out.entries()]).toEqual([[1, { '1': 'one' }], [8, { '402.2': 'two' }]]);
+  });
+
+  it('puts Muslim texts back at their own numbers only where the language slid with the source', () => {
+    const runs: SlidRun[] = [
+      { blank: ['4'], from: { '1': [], '2': ['1'], '3': ['2'], '4': ['3'] } },
+      { blank: [], from: { '7': ['8'], '8': ['7'] } },
+    ];
+    const m = (o: Record<string, string>) => new Map(Object.entries(o));
+    const slid = straightenMuslim(m({ '1': 'a', '2': 'b', '3': 'c', '7': 'x', '8': 'y' }), runs);
+    expect(Object.fromEntries(slid)).toEqual({ '2': 'a', '3': 'b', '4': 'c', '7': 'y', '8': 'x' });
+    const right = { '1': 'a', '2': 'b', '3': 'c', '4': 'd', '7': 'x', '8': 'y' };
+    expect(Object.fromEntries(straightenMuslim(m(right), runs))).toEqual(right);
   });
 
   // The public build has no bundled hadith languages until its own are finished.
