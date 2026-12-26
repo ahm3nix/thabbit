@@ -500,7 +500,7 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, gap: 2 },
   titleEn: { fontFamily: LATIN, fontSize: font.md, lineHeight: 21, textAlign: 'left', writingDirection: 'ltr' },
   titleUr: { ...urduText(15), textAlign: 'right', writingDirection: 'rtl' },
-  titleAr: { fontFamily: fonts.arabic, fontSize: 17, lineHeight: 30, textAlign: 'right', writingDirection: 'rtl' },
+  titleAr: { fontFamily: fonts.arabicBold, fontSize: 17, lineHeight: 30, textAlign: 'right', writingDirection: 'rtl' },
   sub: { fontSize: font.xs },
 });
 

@@ -57,9 +57,6 @@ function Covering({ book }: { book: string }) {
 }
 
 function NawawiList() {
-  const t = useTheme();
-  const tr = useT();
-  const dir = useTextDir();
   const router = useRouter();
   const lang = useLang();
   const settings = useSettings();
@@ -82,15 +79,11 @@ function NawawiList() {
           />
         ))}
       </View>
-      <Text style={[styles.source, { color: t.textDim }, dir]}>{tr('hadith.nawawiSource')}</Text>
     </>
   );
 }
 
 function Chapters({ book }: { book: DbBookId }) {
-  const t = useTheme();
-  const tr = useT();
-  const dir = useTextDir();
   const router = useRouter();
   const lang = useLang();
   const settings = useSettings();
@@ -112,7 +105,6 @@ function Chapters({ book }: { book: DbBookId }) {
           />
         ))}
       </View>
-      <Text style={[styles.source, { color: t.textDim }, dir]}>{tr('hadith.booksSource')}</Text>
     </>
   );
 }
@@ -158,7 +150,6 @@ const styles = StyleSheet.create({
   covering: { gap: space.sm, paddingTop: space.md },
   list: { gap: space.sm, paddingTop: space.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingTop: space.md },
-  source: { fontSize: font.xs, marginTop: space.lg },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

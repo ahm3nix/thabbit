@@ -59,7 +59,7 @@ export default function SubjectSectionScreen() {
   }, [section]);
 
   const settings = useSettings();
-  const read = section ? parseTopicsDone(settings.get(subjectDoneKey(section.index))) : new Set<number>();
+  const read = section ? parseTopicsDone(settings.get(subjectDoneKey(section.key))) : new Set<number>();
   /** A tick on a topic read to its end; how far, on one stopped half-way. */
   const mark = (topic: Topic) => {
     if (read.has(topic.id)) return <Ionicons name="checkmark-circle" size={18} color={t.leaf} />;
@@ -102,7 +102,7 @@ export default function SubjectSectionScreen() {
           <StartAgainAll
             body={tr('lib.resetSection')}
             onReset={() => {
-              const keys = new Set<string>([subjectDoneKey(section.index)]);
+              const keys = new Set<string>([subjectDoneKey(section.key)]);
               for (const x of subjects().topics) {
                 if (x.section !== section.index) continue;
                 keys.add(topicReadKey(x.id));

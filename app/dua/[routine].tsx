@@ -216,7 +216,7 @@ export default function RoutineScreen() {
               </Text>
             </View>
             {lang === 'en' ? (
-              <Text style={{ fontFamily: fonts.arabic, color: t.gold, fontSize: 28, lineHeight: 44 }}>
+              <Text style={{ fontFamily: fonts.arabicBold, color: t.gold, fontSize: 28, lineHeight: 44 }}>
                 {session.tag}
               </Text>
             ) : null}

@@ -21,8 +21,8 @@ import {
 } from '@/state/featurePrefs';
 import { font, panel, radius, space, useTheme } from '@/theme';
 import { Body, Button, Card, SectionHeader, SwitchRow } from '@/ui/kit';
-import { TAJWID_KEY_CROP } from '@/ui/MushafPage';
 import { Screen } from '@/ui/Screen';
+import { TajweedKey } from '@/ui/TajweedKey';
 
 /**
  * Extras — the eight things the app does beyond recording what you read, each
@@ -47,6 +47,7 @@ const LABEL: Record<FeatureKey, Key> = {
   tasmee: 'features.tasmee',
   ayahJump: 'features.ayahJump',
   hideKey: 'features.hideKey',
+  tajweed: 'features.tajweed',
   autoBackup: 'features.autoBackup',
   summary: 'features.summary',
   timing: 'features.timing',
@@ -62,6 +63,7 @@ const HINT: Record<FeatureKey, Key> = {
   tasmee: 'features.tasmeeHint',
   ayahJump: 'features.ayahJumpHint',
   hideKey: 'features.hideKeyHint',
+  tajweed: 'features.tajweedHint',
   autoBackup: 'features.autoBackupHint',
   summary: 'features.summaryHint',
   timing: 'features.timingHint',
@@ -77,6 +79,7 @@ const ICON: Record<FeatureKey, keyof typeof Ionicons.glyphMap> = {
   tasmee: 'eye-off-outline',
   ayahJump: 'navigate-outline',
   hideKey: 'crop-outline',
+  tajweed: 'color-palette-outline',
   autoBackup: 'shield-checkmark-outline',
   summary: 'share-social-outline',
   timing: 'stopwatch-outline',
@@ -136,8 +139,7 @@ export default function FeatureSettings() {
       {GROUPS.map((group) => (
       <View key={group.title} style={styles.list}>
         <SectionHeader>{tr(group.title)}</SectionHeader>
-        {/* A drawn page has no colour key to hide, so the public build leaves it out. */}
-        {group.keys.filter((f) => f !== 'hideKey' || TAJWID_KEY_CROP > 0).map((feature) => (
+        {group.keys.map((feature) => (
           <View
             key={feature}
             style={[styles.row, panel(t)]}>
@@ -160,6 +162,10 @@ export default function FeatureSettings() {
                 is advice about a feature nobody is using. */}
             {WANTS_RATING.includes(feature) && features[feature] && !features.rating ? (
               <Text style={[styles.note, { color: t.gold }]}>{tr('features.needsRating')}</Text>
+            ) : null}
+            {/* What each colour on the page means. */}
+            {feature === 'tajweed' && features.tajweed ? (
+              <TajweedKey />
             ) : null}
             {/* Downloaded tafsir is a cache, but a large one, and it is the
                 user's storage: say how much and let it go. Shown whether or not

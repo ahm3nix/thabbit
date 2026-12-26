@@ -62,7 +62,7 @@ export function Heading({
           return (
             <Text
               key="ar"
-              style={[styles.ar, { fontSize: px * 1.15, lineHeight: px * 1.9 }, main && bold && styles.bold, tone, align]}>
+              style={[styles.ar, { fontSize: px * 1.15, lineHeight: px * 1.9 }, tone, align]}>
               {line.text}
             </Text>
           );
@@ -107,7 +107,7 @@ export function ArticleText({ n, langs, heading }: { n: Named; langs: readonly H
       {headingLines(n, langs).map((line) => {
         if (line.lang === 'ar') {
           return (
-            <Text key="ar" selectable style={[styles.ar, styles.articleAr, heading && styles.bold, { color }]}>
+            <Text key="ar" selectable style={[styles.ar, styles.articleAr, { color }]}>
               {line.text}
             </Text>
           );
@@ -203,7 +203,8 @@ const styles = StyleSheet.create({
   articleEn: { fontSize: font.md, lineHeight: 23 },
   hadithHead: { fontSize: font.md, fontWeight: '700', marginTop: space.sm },
   hadithNote: { fontSize: font.sm, marginBottom: space.xs },
-  ar: { fontFamily: fonts.arabic, textAlign: 'right', writingDirection: 'rtl' },
+  // Already the bold file: a fontWeight on top would make Android smear it.
+  ar: { fontFamily: fonts.arabicBold, textAlign: 'right', writingDirection: 'rtl' },
   en: { fontFamily: LATIN, textAlign: 'left', writingDirection: 'ltr' },
   ur: { textAlign: 'right', writingDirection: 'rtl' },
   bold: { fontWeight: '700' },

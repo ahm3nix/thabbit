@@ -1,4 +1,5 @@
 import { type Key } from '@/lib/i18n';
+import { IS_PUBLIC_EDITION } from '@/mushaf/edition';
 import { create } from 'zustand';
 
 /**
@@ -40,6 +41,8 @@ export type FeatureKey =
   | 'ayahJump'
   /** Crop the tajwid colour key off the bottom of every page. */
   | 'hideKey'
+  /** Colour the drawn page by tajweed rule. Public build only: the scans come coloured. */
+  | 'tajweed'
   /** Keep a dated copy of everything, made by the app rather than by hand. */
   | 'autoBackup'
   /** Put the month's reading into a message you can send someone. */
@@ -60,6 +63,7 @@ export const FEATURE_KEYS: FeatureKey[] = [
   'tasmee',
   'ayahJump',
   'hideKey',
+  'tajweed',
   'autoBackup',
   'summary',
   'timing',
@@ -95,6 +99,8 @@ export const FEATURE_DEFAULTS: Record<FeatureKey, boolean> = {
   tasmee: true,
   ayahJump: true,
   hideKey: false,
+  // His ask, 2026-12-26: the public page coloured as the personal one is.
+  tajweed: true,
   autoBackup: true,
   summary: true,
   timing: true,
@@ -110,10 +116,11 @@ export const FEATURE_DEFAULTS: Record<FeatureKey, boolean> = {
 /**
  * The switches in three groups (his ask, 2026-11-23: "I use everything, so it
  * does not feel like extras"). Automatic copies are not here: they are always
- * on, and the Backup screen says so.
+ * on, and the Backup screen says so. A drawn page has no colour key to hide and a
+ * scan has no colours to switch, so each build shows its own one of those two.
  */
 export const FEATURE_GROUPS: { title: Key; keys: FeatureKey[] }[] = [
-  { title: 'features.groupReading', keys: ['ayahJump', 'hideKey', 'tasmee', 'translation'] },
+  { title: 'features.groupReading', keys: ['ayahJump', IS_PUBLIC_EDITION ? 'tajweed' : 'hideKey', 'tasmee', 'translation'] },
   { title: 'features.groupMemory', keys: ['strength', 'rating', 'mistakes', 'timing', 'summary'] },
   { title: 'features.groupDaily', keys: ['prayer', 'dua'] },
 ];

@@ -38,8 +38,8 @@ export default function SubjectTopicScreen() {
   const settings = useSettings();
   const glossLangs = useSubjectLangs();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { sections, topics } = subjects();
-  const topic = topics[Number(id)];
+  const { sections, byId } = subjects();
+  const topic = byId.get(Number(id));
   const rows = useMemo(() => (topic ? topicRows(topic) : []), [topic]);
   const ayahCount = rows.filter((r) => r.kind === 'ayah').length;
   const langs = translationsOnly(parseTranslation(settings.get(TRANSLATION_KEY), lang), lang);
@@ -50,7 +50,8 @@ export default function SubjectTopicScreen() {
   }, [rows]);
   const topicId = Number(id);
   const { done, meta, toggle, reset, all } = useReadThrough(topicReadKey(topicId), ayahCount, async (count) => {
-    const key = subjectDoneKey(topic.section);
+    if (!topic) return;
+    const key = subjectDoneKey(sections[topic.section].key);
     const read = parseTopicsDone(await getSetting(key));
     if (count >= ayahCount) read.add(topicId);
     if (count === 0) read.delete(topicId);
@@ -106,7 +107,9 @@ export default function SubjectTopicScreen() {
               <Text style={[styles.count, { color: t.textDim }, dir]}>
                 {topic.article
                   ? tr('subjects.articleCount', { count: ayahCount })
-                  : tr('subjects.ayahs', { count: ayahCount, page: topic.page })}
+                  : topic.page
+                    ? tr('subjects.ayahs', { count: ayahCount, page: topic.page })
+                    : tr('subjects.ayahsOnly', { count: ayahCount })}
               </Text>
             )}
             <TranslationChips />

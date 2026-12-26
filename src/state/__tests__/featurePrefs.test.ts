@@ -81,6 +81,7 @@ describe('the feature list', () => {
       tasmee: ['features.tasmee', 'features.tasmeeHint'],
       ayahJump: ['features.ayahJump', 'features.ayahJumpHint'],
       hideKey: ['features.hideKey', 'features.hideKeyHint'],
+      tajweed: ['features.tajweed', 'features.tajweedHint'],
       autoBackup: ['features.autoBackup', 'features.autoBackupHint'],
       summary: ['features.summary', 'features.summaryHint'],
       timing: ['features.timing', 'features.timingHint'],

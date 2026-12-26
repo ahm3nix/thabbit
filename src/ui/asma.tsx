@@ -172,7 +172,7 @@ export function DuaBody({ d, lang, level }: { d: DuaEntry; lang: Lang; level: nu
         <View style={styles.tokens}>
           {d.tokens.map((x) => (
             <View key={x} style={[styles.token, { borderColor: t.goldDeep }]}>
-              <Text style={{ fontFamily: fonts.arabic, color: t.gold, fontSize: 17 }}>{x}</Text>
+              <Text style={{ fontFamily: fonts.arabicBold, color: t.gold, fontSize: 17 }}>{x}</Text>
             </View>
           ))}
         </View>
@@ -242,7 +242,7 @@ export function ReportedBody({ entry, i, lang }: { entry: Assessed; i: number; l
       <View style={styles.headRow}>
         <Text style={[styles.mono, { color: t.textDim }]}>{String(i + 1).padStart(2, '0')}</Text>
         <Text style={[styles.flex, styles.rTitle, styles.ltr, { color: t.text }]}>{show.tl ? tl : ''}</Text>
-        <Text style={{ fontFamily: fonts.arabic, color: t.gold, fontSize: 22, lineHeight: 34 }}>{ar}</Text>
+        <Text style={{ fontFamily: fonts.arabicBold, color: t.gold, fontSize: 22, lineHeight: 34 }}>{ar}</Text>
       </View>
       {show.en ? <Text style={[styles.small, styles.ltr, { color: t.textDim }]}>{mean.en}</Text> : null}
       {show.ur && mean.ur ? <Text style={[styles.small, styles.urduSmall, { color: t.textDim }]}>{mean.ur}</Text> : null}

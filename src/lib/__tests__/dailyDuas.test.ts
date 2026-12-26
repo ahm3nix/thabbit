@@ -22,6 +22,15 @@ describe('daily duas', () => {
     expect(DAILY_SECTIONS[1].id).toBe('toilet');
   });
 
+  it("has Hasbunallah under Worry and distress, with a meaning in both editions (his ask, 2026-12-26)", () => {
+    const d = DAILY_SECTIONS.find((s) => s.id === 'worry')!.items.find((i) => i.id === 'hasbunallah')!;
+    expect(d.ar.normalize('NFC')).toBe('حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ'.normalize('NFC'));
+    for (const lang of ['en', 'ur'] as const) {
+      expect(meaningOf(d, lang)?.own).toBe(true);
+      expect(virtueOf(d, lang)).toBeTruthy();
+    }
+  });
+
   it('gives every guide reference something to tap, and the janazah both ways', () => {
     for (const sec of DAILY_SECTIONS) {
       for (const step of sec.guide ?? []) {

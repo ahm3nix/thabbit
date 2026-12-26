@@ -16,7 +16,8 @@ import { LastReadRow, StartAgainAll } from '@/ui/readThrough';
 import { Heading, SubjectChips, useSubjectLangs } from '@/ui/subjects';
 
 /**
- * Qur'anic Subjects: the fifteen sections of the printed index, and a filter
+ * Qur'anic Subjects: the sections of the printed index (or our own, in the
+ * public app), science after them, and a filter
  * over every heading in Arabic, English and Urdu. A section opens written out
  * whole; a filtered topic opens straight to its ayahs.
  */
@@ -27,11 +28,11 @@ export default function SubjectsScreen() {
   const router = useRouter();
   const langs = useSubjectLangs();
   const [query, setQuery] = useState('');
-  const { sections, topics } = subjects();
+  const { sections, topics, byId } = subjects();
   const settings = useSettings();
   const wording = useWording();
   const last = latestTopic((k) => settings.get(k));
-  const lastTopic = last ? topics[last.topic] : undefined;
+  const lastTopic = last ? byId.get(last.topic) : undefined;
   const found = useMemo(() => (query.trim() ? findSubjects(topics, query) : null), [query, topics]);
 
   const header = (
@@ -108,7 +109,7 @@ export default function SubjectsScreen() {
         }
         extraData={settings}
         renderItem={({ item: s }) => {
-          const read = parseTopicsDone(settings.get(subjectDoneKey(s.index))).size;
+          const read = parseTopicsDone(settings.get(subjectDoneKey(s.key))).size;
           return (
           <Pressable
             accessibilityRole="button"

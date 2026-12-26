@@ -67,7 +67,7 @@ export default function CollectionHadithScreen() {
 
 const styles = StyleSheet.create({
   gap: { marginTop: space.lg },
-  arabic: { fontFamily: fonts.arabic, fontSize: font.lg, lineHeight: font.lg + 18, textAlign: 'right', writingDirection: 'rtl' },
+  arabic: { fontFamily: fonts.arabicBold, fontSize: font.lg, lineHeight: font.lg + 18, textAlign: 'right', writingDirection: 'rtl' },
   body: { fontSize: font.md, lineHeight: font.md + 9, marginTop: space.sm },
   small: { fontSize: font.xs, marginTop: space.sm },
   list: { gap: space.sm },

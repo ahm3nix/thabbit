@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
   count: { fontSize: font.sm, paddingBottom: space.xs },
   hit: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, padding: space.md, gap: space.xs },
   ref: { fontSize: font.xs, fontWeight: '700' },
-  ar: { fontFamily: fonts.arabic, fontSize: 19, lineHeight: 36, textAlign: 'right', writingDirection: 'rtl' },
+  ar: { fontFamily: fonts.arabicBold, fontSize: 19, lineHeight: 36, textAlign: 'right', writingDirection: 'rtl' },
   en: { fontFamily: LATIN, fontSize: font.sm, lineHeight: 20, textAlign: 'left', writingDirection: 'ltr' },
   ur: { ...urduText(14), textAlign: 'right', writingDirection: 'rtl' },
   rtl: { fontSize: font.sm, lineHeight: 22, textAlign: 'right', writingDirection: 'rtl' },

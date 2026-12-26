@@ -2,12 +2,13 @@ import Constants from 'expo-constants';
 import { Linking, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/ui/AppText';
-import { APP_NAME, MUSHAF_EDITION } from '@/mushaf/edition';
+import { APP_NAME, IS_PUBLIC_EDITION, MUSHAF_EDITION } from '@/mushaf/edition';
 import { ayahText } from '@/quran/text';
 import { useLang, useT, useTextDir } from '@/state/langPrefs';
 import { display, font, fonts, space, useTheme } from '@/theme';
 import { Body, Card, SectionHeader } from '@/ui/kit';
 import { Screen } from '@/ui/Screen';
+import { TajweedKey } from '@/ui/TajweedKey';
 
 /**
  * What the app is called, and why.
@@ -90,6 +91,16 @@ export default function AboutScreen() {
         <Body>{tr('about.whyBody2')}</Body>
       </View>
 
+      {/* His ask, 2026-12-26. The personal build's scans print their own key at the foot of each page. */}
+      {IS_PUBLIC_EDITION ? (
+        <>
+          <SectionHeader>{tr('about.coloursHeading')}</SectionHeader>
+          <Card>
+            <TajweedKey />
+          </Card>
+        </>
+      ) : null}
+
       <SectionHeader>{tr('about.madeHeading')}</SectionHeader>
       <Card>
         <Text
@@ -110,11 +121,11 @@ const styles = StyleSheet.create({
   head: { alignItems: 'center', gap: space.xs, paddingVertical: space.xl },
   // Amiri's x-height runs small against the UI face, so the app's own name is
   // set at the top of the scale to read as the display line it is.
-  nameArabic: { fontFamily: fonts.arabic, fontSize: font.xxl, lineHeight: font.xxl + 18 },
+  nameArabic: { fontFamily: fonts.arabicBold, fontSize: font.xxl, lineHeight: font.xxl + 18 },
   nameLatin: { ...display.eyebrow, fontSize: font.xs },
   tagline: { fontSize: font.sm, textAlign: 'center' },
   hadith: {
-    fontFamily: fonts.arabic,
+    fontFamily: fonts.arabicBold,
     fontSize: font.lg,
     lineHeight: font.lg + 22,
     textAlign: 'right',

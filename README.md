@@ -23,7 +23,7 @@
 
 <p align="center"><img src="docs/art/tajweed.webp" width="720" alt="Page 3 of the mushaf coloured by tajweed rule, light and dark, with the meaning of each colour"></p>
 
-<p align="center">The mushaf coloured by tajweed rule, on a light or dark page. On from the start, and one switch turns it off.<br><sub>Coming in the next version. The colours are worked out from the text and have not been checked by a qari.</sub></p>
+<p align="center">The mushaf coloured by tajweed rule, on a light or dark page. On from the start, and one switch turns it off.<br><sub>The colours are worked out from the text and have not been checked by a qari.</sub></p>
 
 <p align="center"><img src="docs/art/divider.svg" width="620" alt=""></p>
 

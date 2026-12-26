@@ -86,7 +86,7 @@ export function RichText({
           key={i}
           style={
             sp.arabic
-              ? { fontFamily: fonts.arabic, color: t.gold, fontSize: size * 1.15 }
+              ? { fontFamily: fonts.arabicBold, color: t.gold, fontSize: size * 1.15 }
               : sp.bold
                 ? { fontWeight: '700' }
                 : sp.italic
@@ -176,7 +176,7 @@ export function ArabicBlock({ children, size = 24, center }: { children: ReactNo
     <Text
       selectable
       style={{
-        fontFamily: fonts.arabic,
+        fontFamily: fonts.arabicBold,
         color: t.gold,
         fontSize: size,
         lineHeight: Math.round(size * 2),
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
   lines: { gap: space.xs + 2 },
   // Explicit faces and leadings on all three, so AppText leaves each alone
   // whatever language the interface is in.
-  mu: { fontFamily: fonts.arabic, fontSize: 18, lineHeight: 34, textAlign: 'right', writingDirection: 'rtl' },
+  mu: { fontFamily: fonts.arabicBold, fontSize: 18, lineHeight: 34, textAlign: 'right', writingDirection: 'rtl' },
   en: {
     fontFamily: LATIN,
     fontSize: font.md,
@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
     writingDirection: 'ltr',
   },
   ur: { ...urduText(16), textAlign: 'right', writingDirection: 'rtl' },
-  packRtl: { fontFamily: fonts.arabic, fontSize: 17, lineHeight: 32, textAlign: 'right', writingDirection: 'rtl' },
+  packRtl: { fontFamily: fonts.arabicBold, fontSize: 17, lineHeight: 32, textAlign: 'right', writingDirection: 'rtl' },
   link: {
     flexDirection: 'row',
     alignItems: 'center',

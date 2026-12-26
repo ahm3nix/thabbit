@@ -1,5 +1,6 @@
 import { DB_BOOKS, type DbBookId } from '@/lib/hadith';
 import { type Lang } from '@/lib/i18n';
+import { mergeScience, type ScienceFile } from '@/lib/scienceMerge';
 import { foldArabic, foldLatin, isArabicScript } from '@/lib/search';
 
 /**
@@ -10,6 +11,9 @@ import { foldArabic, foldLatin, isArabicScript } from '@/lib/search';
  * transcription of the 48 scanned pages, made twice and settled by eye against
  * the scan (scripts/subjects/SETTLED.md). Arabic headings are as printed; the
  * English and Urdu under them are mine and unreviewed.
+ *
+ * That book is all rights reserved, so the public build bundles our own index
+ * instead (scripts/build-own-subjects.py), in the same shape.
  */
 
 /** [surah, first ayah, last ayah] — a single ayah has first === last. */
@@ -25,17 +29,18 @@ type Named = { ar: string; en: string; ur: string };
 export type ArticleBlock = { h: Named } | { p: Named } | { q: SubjectRef };
 export type Article = { url: string; level: string; blocks: ArticleBlock[] };
 
-type RawTopic = Named & { page: number; refs: SubjectRef[]; subs: RawTopic[]; article?: Article };
+/** `id` and `key` are set where the file numbers itself; the printed index is numbered by position. */
+type RawTopic = Named & { id?: number; page: number; refs: SubjectRef[]; subs: RawTopic[]; article?: Article };
 type RawGroup = Named & { level: number; page: number; topics: RawTopic[] };
-type RawSection = Named & { groups: RawGroup[]; source?: string };
+type RawSection = Named & { key?: number; groups: RawGroup[]; source?: string };
 
 export type Topic = Named & {
-  /** Position in reading order over every topic and sub-topic: the route's id. */
+  /** The route's id, and what its ticks are kept by: its number, or its position in the printed index. */
   id: number;
   section: number;
   /** Its group's position in the section — what a group's hadith chapters are keyed by. */
   group: number;
-  /** The printed page (1–48) it is on. */
+  /** The printed page (1–48) it is on; 0 where there is no printed index. */
   page: number;
   refs: readonly SubjectRef[];
   subs: Topic[];
@@ -47,6 +52,8 @@ export type Topic = Named & {
 export type Group = Named & { level: number; topics: Topic[] };
 export type Section = Named & {
   index: number;
+  /** What its ticks are kept by. */
+  key: number;
   groups: Group[];
   topicCount: number;
   ayahCount: number;
@@ -55,14 +62,14 @@ export type Section = Named & {
 };
 
 /** The index as printed, numbered. Pure, so a test can feed it the JSON itself. */
-export function indexSubjects(raw: { sections: RawSection[] }): { sections: Section[]; topics: Topic[] } {
+export function indexSubjects(raw: { sections: RawSection[] }): Index {
   const topics: Topic[] = [];
   const make = (r: RawTopic, section: number, group: number, parent?: Topic): Topic => {
     const topic: Topic = {
       ar: r.ar,
       en: r.en,
       ur: r.ur,
-      id: topics.length,
+      id: r.id ?? topics.length,
       section,
       group,
       page: r.page,
@@ -90,45 +97,34 @@ export function indexSubjects(raw: { sections: RawSection[] }): { sections: Sect
       en: s.en,
       ur: s.ur,
       index,
+      key: s.key ?? index,
       groups,
       topicCount: mine.filter((t) => t.refs.length).length,
       ayahCount: mine.reduce((n, t) => n + refAyahCount(t.refs), 0),
       ...(s.source ? { source: s.source } : null),
     };
   });
-  return { sections, topics };
+  return { sections, topics, byId: new Map(topics.map((t) => [t.id, t])) };
 }
-
-type ScienceFile = {
-  source: string;
-  groups: (Named & { topics: (Named & { url: string; level: string; refs: SubjectRef[]; blocks: ArticleBlock[] })[] })[];
-};
 
 /** The science section's own heading; its groups are the site's categories. */
 export const SCIENCE_SECTION: Named = { ar: 'العلم في القرآن', en: "Science in the Qur'an", ur: 'قرآن اور سائنس' };
 
-/** Dr. Zakir Naik's booklet, after the articles: its chapters are the groups (2026-12-24). */
-export const NAIK_SECTION: Named = {
-  ar: 'القرآن والعلم الحديث: توافق أم تعارض؟ (د. ذاكر نايك)',
-  en: "The Qur'an & Modern Science: Compatible or Incompatible? (Dr. Zakir Naik)",
-  ur: 'قرآن اور جدید سائنس: موافق یا ناموافق؟ (ڈاکٹر ذاکر نائیک)',
-};
-
 /**
- * The printed index with the science articles after it, as a sixteenth
- * section (his ask of 2026-10-27). Appended, never interleaved, so every
- * printed topic keeps the id the hadith links and old routes know it by.
+ * The index with the science section after it (his ask of 2026-10-27): the
+ * site's articles and Dr. Zakir Naik's booklet, each subject once
+ * (`mergeScience`, 2026-12-26). Appended, never interleaved, and numbered on
+ * from the topics that have no number of their own, so every printed topic and
+ * every article keeps the id that ticks, hadith links and routes know it by.
  */
-export function withScience(
-  raw: { sections: RawSection[] },
-  sci: ScienceFile,
-  heading: Named = SCIENCE_SECTION,
-): { sections: RawSection[] } {
-  if (!sci.groups.length) return raw;
+export function withScience(raw: { sections: RawSection[] }, site: ScienceFile, booklet: ScienceFile): { sections: RawSection[] } {
+  const count = (ts: RawTopic[]): number => ts.reduce((n, t) => n + (t.id === undefined ? 1 : 0) + count(t.subs), 0);
+  const base = raw.sections.reduce((n, s) => n + s.groups.reduce((m, g) => m + count(g.topics), 0), 0);
   const section: RawSection = {
-    ...heading,
-    source: sci.source,
-    groups: sci.groups.map((g) => ({
+    ...SCIENCE_SECTION,
+    key: raw.sections.filter((s) => s.key === undefined).length,
+    source: site.source,
+    groups: mergeScience(site, booklet).map((g) => ({
       ar: g.ar,
       en: g.en,
       ur: g.ur,
@@ -139,6 +135,7 @@ export function withScience(
         ar: a.ar || a.en,
         en: a.en,
         ur: a.ur || a.en,
+        id: base + a.n,
         page: 0,
         refs: a.refs,
         subs: [],
@@ -149,16 +146,14 @@ export function withScience(
   return { sections: [...raw.sections, section] };
 }
 
-let loaded: { sections: Section[]; topics: Topic[] } | undefined;
+type Index = { sections: Section[]; topics: Topic[]; byId: ReadonlyMap<number, Topic> };
+
+let loaded: Index | undefined;
 
 /** Loaded on first use: 300 KB of JSON nobody needs until the screen opens. */
-export function subjects(): { sections: Section[]; topics: Topic[] } {
+export function subjects(): Index {
   loaded ??= indexSubjects(
-    withScience(
-      withScience(require('../quran/gen/subjects.json'), require('../quran/gen/science.json')),
-      require('../quran/gen/naik.json'),
-      NAIK_SECTION,
-    ),
+    withScience(require('../quran/gen/subjects.json'), require('../quran/gen/science.json'), require('../quran/gen/naik.json')),
   );
   return loaded;
 }

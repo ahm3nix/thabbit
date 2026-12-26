@@ -842,6 +842,29 @@
       "en",
       "ur"
      ]
+    },
+    {
+     "id": "hasbunallah",
+     "t": {
+      "en": "Allah is enough for us",
+      "ar": "حسبنا الله ونعم الوكيل",
+      "ur": "ہمیں اللہ کافی ہے"
+     },
+     "n": 1,
+     "book": "bukhari",
+     "num": "4563",
+     "ar": "حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ",
+     "src": "Bukhārī 4563",
+     "en": "“Allah is enough for us, and He is the best disposer of affairs.”",
+     "ur": "”ہمیں اللہ کافی ہے اور وہ بہترین کارساز ہے۔“",
+     "virEn": "Ibrahim, peace be upon him, said it when he was thrown into the fire, and Muhammad ﷺ said it when they said: “The people have gathered against you, so fear them.”",
+     "virUr": "ابراہیم علیہ السلام نے یہ اس وقت کہا جب انہیں آگ میں ڈالا گیا، اور محمد ﷺ نے یہ اس وقت کہا جب لوگوں نے کہا: ”لوگوں نے تمہارے خلاف لشکر اکٹھا کر لیا ہے، پس ان سے ڈرو۔“",
+     "own": [
+      "en",
+      "ur",
+      "virEn",
+      "virUr"
+     ]
     }
    ]
   },

@@ -47,12 +47,23 @@ onPublic('the public edition carries only what it may', () => {
     expect(n).toBe(396);
   });
 
-  it('has only the two free science sources in Subjects', () => {
-    // The site says "No copyrights"; the booklet prints an open licence (page 3).
-    expect(subjects().sections.map((s) => s.source)).toEqual([
-      'https://www.miracles-of-quran.com/',
-      'https://archive.org/details/TheQuranModernScienceEnglish_201307',
-    ]);
+  it('has our own subject index, then the science as one section (2026-12-26)', () => {
+    const { sections, topics, byId } = subjects();
+    expect(sections).toHaveLength(18);
+    const own = topics.filter((t) => !t.article);
+    expect(own).toHaveLength(1435);
+    for (const t of own) {
+      expect(t.id).toBeGreaterThanOrEqual(10_000);
+      expect([t.ar, t.en, t.ur].every(Boolean)).toBe(true);
+      expect(t.refs.length).toBeGreaterThan(0);
+      for (const [s, a, b] of t.refs) expect(surahText(s)!.ar.slice(a - 1, b)).toHaveLength(b - a + 1);
+    }
+    // Articles keep the numbers they had when they were all there was.
+    expect(topics.filter((t) => t.article)).toHaveLength(205);
+    expect(byId.get(0)?.en).toBe('Flight');
+    expect(sections.at(-1)!.key).toBe(0);
+    expect(new Set(sections.map((s) => s.key)).size).toBe(18);
+    expect(byId.size).toBe(topics.length);
   });
 
   it('offers a tafsir in every language, none from Quran.com', () => {

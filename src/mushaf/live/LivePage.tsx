@@ -23,6 +23,7 @@ import {
   JUZ_ARABIC,
   LIVE_META,
   LIVE_PAGES,
+  type LiveWord,
   linesOf,
   PAGE_SHAPE,
   PITCH,
@@ -30,6 +31,9 @@ import {
   SURA_NAME,
   typeSizeFor,
 } from './layout';
+import type { Rule } from './rules';
+import { coloured, lineRules, pageRules } from './tajweed';
+import { COLOURED_DARK, TAJWEED_COLOURS } from './tajweedColours';
 
 /**
  * One mushaf page drawn from text with Skia — Thabbit's mushaf, in the design
@@ -194,8 +198,11 @@ export function drawLivePage(
   H: number,
   style: LiveStyle,
   widen = 1,
+  tajweed = false,
 ): WordBox[] {
-  const k = PALETTE[style];
+  const k = tajweed && style === 'dark' ? { ...PALETTE.dark, ...COLOURED_DARK } : PALETTE[style];
+  const colour = (r: Rule | null) => (r ? TAJWEED_COLOURS[style][r] : k.ink);
+  const rules = tajweed ? pageRules(pi) : null;
   const fs = typeSizeFor(H);
   const LH = PITCH * fs;
   const side = GEOM.side * fs;
@@ -230,8 +237,14 @@ export function drawLivePage(
     widthOf(para(fonts, [{ text: 'ب ب', color: k.ink }], size, 'Madina', features)) -
     2 * widthOf(para(fonts, [{ text: 'ب', color: k.ink }], size, 'Madina', features));
 
-  const wordRuns = (w: { w: string; marker: boolean }): Run[] => {
+  const wordRuns = (w: LiveWord): Run[] => {
     if (w.marker) return [{ text: w.w, color: k.marker }];
+    const r = rules?.get(w);
+    if (r) {
+      const n = w.w.startsWith(RUB) ? [...RUB].length : 0;
+      const runs = coloured([...w.w].slice(n).join(''), r.slice(n), colour);
+      return n ? [{ text: RUB, color: k.gold }, ...runs] : runs;
+    }
     if (w.w.startsWith(RUB)) return [{ text: RUB, color: k.gold }, { text: w.w.slice(RUB.length), color: k.ink }];
     return [{ text: w.w, color: k.ink }];
   };
@@ -275,7 +288,7 @@ export function drawLivePage(
     }
 
     if (l.type === 'bism') {
-      const p = para(fonts, [{ text: l.line, color: k.ink }], fs, 'Madina', [
+      const p = para(fonts, tajweed ? coloured(l.line, lineRules(l.line), colour) : [{ text: l.line, color: k.ink }], fs, 'Madina', [
         { name: l.opening ? 'bism' : 'basm', value: 1 },
       ]);
       paintAt(c, p, x0 + (lw - widthOf(p)) / 2, baselineIn(p, y0, LH) - 0.2 * fs);
@@ -373,11 +386,12 @@ export function recordLivePage(
   W: number,
   H: number,
   style: LiveStyle,
+  tajweed: boolean,
 ): { picture: SkPicture; boxes: WordBox[] } {
   const fit = leafFit(W, H);
   const rec = Skia.PictureRecorder();
   const canvas = rec.beginRecording(Skia.XYWHRect(0, 0, W, H));
-  const boxes = drawLivePage(canvas, fonts, page - 1, W, H, style, fit.widen);
+  const boxes = drawLivePage(canvas, fonts, page - 1, W, H, style, fit.widen, tajweed);
   return { picture: rec.finishRecordingAsPicture(), boxes };
 }
 
@@ -393,13 +407,14 @@ export function livePageOf(
   W: number,
   H: number,
   style: LiveStyle,
+  tajweed: boolean,
 ): ReturnType<typeof recordLivePage> {
-  const key = `${page}|${Math.round(W)}|${Math.round(H)}|${style}`;
+  const key = `${page}|${Math.round(W)}|${Math.round(H)}|${style}|${tajweed}`;
   let d = RECORDED.get(key);
   if (d) {
     RECORDED.delete(key);
   } else {
-    d = recordLivePage(fonts, page, W, H, style);
+    d = recordLivePage(fonts, page, W, H, style, tajweed);
     rememberWords(page, d.boxes, W, H);
   }
   RECORDED.set(key, d);

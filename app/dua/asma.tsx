@@ -258,7 +258,7 @@ function PartNotes({ part, lang }: { part: ReadPart; lang: Lang }) {
       <Card>
         {XREF.map(([ar, note, missing], i) => (
           <View key={ar} style={[styles.xref, i > 0 && { borderTopColor: t.line, borderTopWidth: StyleSheet.hairlineWidth }]}>
-            <Text style={{ fontFamily: fonts.arabic, color: t.gold, fontSize: 19, lineHeight: 30 }}>{ar}</Text>
+            <Text style={{ fontFamily: fonts.arabicBold, color: t.gold, fontSize: 19, lineHeight: 30 }}>{ar}</Text>
             <Text style={[styles.small, { color: missing ? t.ember : t.textDim }]}>
               {typeof note === 'number' ? pick(ISM.numLabel, lang).replace('{n}', String(note)) : pick(note, lang)}
             </Text>

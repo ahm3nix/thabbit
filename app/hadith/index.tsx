@@ -3,9 +3,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { BOOK_NAME, BOOKS, bookTotal, chaptersOf } from '@/lib/hadith';
 import { IS_PUBLIC_EDITION } from '@/mushaf/edition';
-import { useLang, useT, useTextDir } from '@/state/langPrefs';
-import { font, space, useTheme } from '@/theme';
-import { Text } from '@/ui/AppText';
+import { useLang, useT } from '@/state/langPrefs';
+import { space } from '@/theme';
 import { HadithCategoryCard, useHadithTracking } from '@/ui/HadithCategoryCard';
 import { Button, SectionHeader } from '@/ui/kit';
 import { NavRow } from '@/ui/NavRow';
@@ -16,10 +15,8 @@ import { Screen } from '@/ui/Screen';
  * book — an-Nawawi's Forty, then the seven large books added on 2026-10-03.
  */
 export default function HadithScreen() {
-  const t = useTheme();
   const tr = useT();
   const lang = useLang();
-  const dir = useTextDir();
   const router = useRouter();
   const tracking = useHadithTracking();
   return (
@@ -65,12 +62,10 @@ export default function HadithScreen() {
           />
         ))}
       </View>
-      <Text style={[styles.source, { color: t.textDim }, dir]}>{tr(IS_PUBLIC_EDITION ? 'hadith.booksSourcePublic' : 'hadith.booksSource')}</Text>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   list: { gap: space.sm, paddingTop: space.md },
-  source: { fontSize: font.xs, marginTop: space.lg },
 });

@@ -31,6 +31,7 @@ const SOURCES: { title: Key; body: Key; url?: string }[] = [
         { title: 'sources.tafsirT', body: 'sources.tafsirPublicB', url: 'https://quranpedia.net' },
         { title: 'sources.hadithT', body: 'sources.hadithPublicB', url: 'https://github.com/fawazahmed0/hadith-api' },
         { title: 'sources.packsT', body: 'sources.packsPublicB', url: 'https://quranenc.com' },
+        { title: 'sources.subjectsT', body: 'sources.subjectsPublicB' },
       ] as const)
     : ([
         { title: 'sources.quranT', body: 'sources.quranB', url: 'https://tanzil.net' },
@@ -61,6 +62,21 @@ export default function SourcesScreen() {
     <Screen>
       <View style={styles.list}>
         <Body dim>{tr('sources.intro')}</Body>
+        {/* The README's "Please know", first so it is not missed (his ask, 2026-12-26). */}
+        {IS_PUBLIC_EDITION ? (
+          <Card>
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => void Linking.openURL(`https://${tr('about.github')}/issues/new`).catch(() => {})}
+              style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
+              <View style={styles.titleRow}>
+                <Text style={[styles.title, { color: t.gold }, dir]}>{tr('sources.mistakeT')}</Text>
+                <Ionicons name="open-outline" size={16} color={t.leaf} />
+              </View>
+              <Text style={[styles.body, { color: t.text }, dir]}>{tr('sources.mistakeB')}</Text>
+            </Pressable>
+          </Card>
+        ) : null}
         {SOURCES.map((s) => (
           <Card key={s.title}>
             <Pressable

@@ -157,7 +157,7 @@ function TafsirBlocks({ blocks, lang }: { blocks: Block[]; lang: TrLang }) {
     lang === 'ur'
       ? { ...urduText(16), textAlign: 'right', writingDirection: 'rtl' }
       : lang === 'ar'
-        ? { fontFamily: fonts.arabic, fontSize: 18, lineHeight: 34, textAlign: 'right', writingDirection: 'rtl' }
+        ? { fontFamily: fonts.arabicBold, fontSize: 18, lineHeight: 34, textAlign: 'right', writingDirection: 'rtl' }
         : { fontFamily: LATIN, fontSize: font.md, lineHeight: 23, textAlign: 'left', writingDirection: 'ltr' };
   return (
     <View style={styles.blocks}>
@@ -172,7 +172,7 @@ function TafsirBlocks({ blocks, lang }: { blocks: Block[]; lang: TrLang }) {
           ]}>
           {b.runs.map((r, j) =>
             r.quran ? (
-              <Text key={j} style={{ fontFamily: fonts.arabic, color: t.gold }}>
+              <Text key={j} style={{ fontFamily: fonts.arabicBold, color: t.gold }}>
                 {r.text}
               </Text>
             ) : (

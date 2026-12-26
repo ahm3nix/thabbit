@@ -57,7 +57,7 @@ export function WordByWord({ ayah, langs, size = 24 }: { ayah: AyahRef; langs: r
 const styles = StyleSheet.create({
   row: { flexDirection: 'row-reverse', flexWrap: 'wrap', columnGap: space.md, rowGap: space.sm },
   word: { alignItems: 'center', maxWidth: 130 },
-  ar: { fontFamily: fonts.arabic, textAlign: 'center', writingDirection: 'rtl' },
+  ar: { fontFamily: fonts.arabicBold, textAlign: 'center', writingDirection: 'rtl' },
   ur: { ...urduText(font.sm), writingDirection: 'rtl' },
   meaning: { fontSize: font.xs, textAlign: 'center' },
 });

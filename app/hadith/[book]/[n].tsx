@@ -17,9 +17,8 @@ import {
   type HadithLang,
   type HadithRef,
 } from '@/lib/hadith';
-import { IS_PUBLIC_EDITION } from '@/mushaf/edition';
 import { useLang, useT, useTextDir } from '@/state/langPrefs';
-import { font, fonts, space, urduText, useTheme } from '@/theme';
+import { font, space, urduText, useTheme } from '@/theme';
 import { Text } from '@/ui/AppText';
 import { BookHadithText, ChapterNames, HadithLangChips, HadithText, HadithWaiting, OwnTranslationNote } from '@/ui/hadith';
 import { Button, Card, IconButton } from '@/ui/kit';
@@ -151,8 +150,6 @@ function BookHadithDetail({
         prev={prev === null ? null : () => router.setParams({ n: prev })}
         next={next === null ? null : () => router.setParams({ n: next })}
       />
-
-      <Text style={[styles.source, { color: t.textDim }, dir]}>{tr(IS_PUBLIC_EDITION ? 'hadith.booksSourcePublic' : 'hadith.booksSource')}</Text>
     </Screen>
   );
 }
@@ -206,8 +203,6 @@ function NawawiDetail({ n, fav, track }: { n: string; fav?: string; track: boole
         prev={i === 0 ? null : () => go(-1)}
         next={i === all.length - 1 ? null : () => go(1)}
       />
-
-      <Text style={[styles.source, { color: t.textDim }, dir]}>{tr(IS_PUBLIC_EDITION ? 'hadith.nawawiSourcePublic' : 'hadith.nawawiSource')}</Text>
     </Screen>
   );
 }
@@ -259,7 +254,6 @@ const styles = StyleSheet.create({
   titleEn: { fontSize: font.md, fontWeight: '700' },
   titleUr: { ...urduText(17) },
   nav: { flexDirection: 'row', gap: space.sm, marginTop: space.lg },
-  source: { fontSize: font.xs, marginTop: space.lg },
   cited: { fontSize: font.sm, fontWeight: '600' },
   favPlace: { fontSize: font.sm, fontWeight: '600', textAlign: 'center', marginTop: space.lg },
 });

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-n
 
 import { PAGE_SHAPE } from '@/mushaf/live/layout';
 import { livePageOf, PALETTE, useLiveFonts } from '@/mushaf/live/LivePage';
+import { useFeature } from '@/state/featurePrefs';
 import { useT } from '@/state/langPrefs';
 import { useTheme } from '@/theme';
 
@@ -82,11 +83,12 @@ export function MushafPage({
   const fonts = useLiveFonts();
   const style = t.dark ? 'dark' : 'light';
   const k = PALETTE[style];
+  const tajweed = useFeature('tajweed');
 
   const drawn = useMemo(() => {
     if (!fonts || boxW <= 0 || boxH <= 0) return null;
-    return livePageOf(fonts, page, boxW, boxH, style);
-  }, [fonts, page, boxW, boxH, style]);
+    return livePageOf(fonts, page, boxW, boxH, style, tajweed);
+  }, [fonts, page, boxW, boxH, style, tajweed]);
 
   const lastTap = useRef<{ at: number; x: number; y: number } | null>(null);
   const pendingTap = useRef<ReturnType<typeof setTimeout> | null>(null);
