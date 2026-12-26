@@ -93,7 +93,7 @@ export function rulesOf(w: string, prev: string | null, next: string | null): (R
 
     // Weakest first: what follows overrides.
     if (HEAVY.includes(l.ch)) whole(l, 'heavy');
-    if (l.ch === REH && isHeavyRa(real, i, prev)) whole(l, 'heavy');
+    if (l.ch === REH && (stop && last ? isHeavyRaAtStop(real, i) : isHeavyRa(real, i, prev))) whole(l, 'heavy');
     if (l.ch === LAM && has(l, SHADDA) && has(l, FATHA) && pv && (pv.ch === LAM || pv.ch === WASLA) &&
       real[i + 1]?.ch === HEH && (i + 2 === real.length || (real[i + 2].ch === MEEM && has(real[i + 2], SHADDA)))) {
       // Allah's name: heavy unless a kasra comes before it.
@@ -106,6 +106,7 @@ export function rulesOf(w: string, prev: string | null, next: string | null): (R
 
     if (opening) {
       if (has(l, MADDAH)) whole(l, 'madd6');
+      else if (l.ch === REH) whole(l, 'heavy');
       return;
     }
 
@@ -177,6 +178,19 @@ function isHeavyRa(real: Letter[], i: number, prev: string | null): boolean {
   const nx = real[i + 1];
   // Kasra before, but a heavy letter after it in the same word (mirsad, qirtas).
   return !!nx && HEAVY.includes(nx.ch) && !has(nx, KASRA + '\u08F2\u064D');
+}
+
+/**
+ * A ra stopped on loses its own vowel, so what comes before it decides: light after
+ * a yeh or a kasra (qadir, mustamirr, dhikr), heavy after anything else (an-nar,
+ * as-sudur, al-fajr). The printed coloured mushaf does the same.
+ */
+function isHeavyRaAtStop(real: Letter[], i: number): boolean {
+  let j = i - 1;
+  if (real[j] && real[j].ch === YEH && !has(real[j], VOWELS)) return false;
+  // A letter with a sukun passes the question to the one before it.
+  if (real[j] && has(real[j], SUKUN)) j--;
+  return !has(real[j], KASRA) || has(real[j], DAGGER);
 }
 
 const firstOf = (pi: number) =>
