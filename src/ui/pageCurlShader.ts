@@ -11,6 +11,7 @@
  * u < c lies flat; past the line c it wraps a cylinder of radius r and comes
  * back over the top, showing its back. In one page the spine is the page's
  * right edge, the leaf leaves the screen, and its back is plain paper.
+ * `spineW` is the width of the line down a spread's gutter, 0 for none.
  */
 export const SKSL = `
 uniform shader curR;
@@ -27,6 +28,8 @@ uniform float tilt;
 uniform float single;
 uniform float3 ground;
 uniform float3 paper;
+uniform float3 spineRgb;
+uniform float spineW;
 
 const float PI = 3.14159265;
 
@@ -58,6 +61,8 @@ half4 main(float2 xy) {
     col = dir > 0.0 ? nxtL.eval(uv(1.0 - (s - g), row)).rgb : nxtR.eval(uv(s - g, row)).rgb;
   } else if (s <= -g && s >= -1.0 - g) {
     col = dir > 0.0 ? curR.eval(uv(-s - g, row)).rgb : curL.eval(uv(1.0 - (-s - g), row)).rgb;
+  } else if (abs(s) * leaf.x <= spineW * 0.5) {
+    col = half3(spineRgb);
   }
   float sh = x > c + r ? clamp(1.0 - (x - c - r) / 0.12, 0.0, 1.0) * 0.38 * min(1.0, r * 14.0) : 0.0;
   col *= half(1.0 - sh);

@@ -1,4 +1,4 @@
-import { fillPageWidth, fitSpread, isLandscape, sizeClassOf, toolbarMetrics } from '../layout';
+import { fillPageWidth, fillScreen, fitSpread, isLandscape, sizeClassOf, toolbarMetrics } from '../layout';
 import { freezesLandscape } from '../useReaderOrientation';
 import { isDualPage, nextPageMode } from '@/state/readerPrefs';
 
@@ -212,5 +212,19 @@ describe('fitSpread', () => {
 
   it('keeps the true shape upright, where two pages are width-limited already', () => {
     expect(fitSpread(PHONE_PORTRAIT.w, PHONE_PORTRAIT.h, ASPECT, 4)).toEqual(fillPageWidth(PHONE_PORTRAIT.w, ASPECT, 2, 4));
+  });
+});
+
+describe('fillScreen', () => {
+  // A 360 × 800 phone: the page's own height is 579, and 746 is free of the cutout.
+  it('makes a page as tall as the room it has', () => {
+    expect(fillScreen(579, 746, 1.35)).toBe(746);
+  });
+  it('never makes one shorter than its own shape', () => {
+    expect(fillScreen(579, 520, 1.35)).toBe(579);
+  });
+  it('stops before the lines drift apart, and never stretches a scan', () => {
+    expect(fillScreen(579, 1200, 1.35)).toBeCloseTo(579 * 1.35);
+    expect(fillScreen(579, 746, 1)).toBe(579);
   });
 });

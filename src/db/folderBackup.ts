@@ -1,6 +1,6 @@
 import { Directory, File } from 'expo-file-system';
 
-import { BACKUP_MIME } from '@/lib/backupFormat';
+import { BACKUP_MIME, serializeBackup } from '@/lib/backupFormat';
 import { type DayStr } from '@/lib/dates';
 
 import { buildBackup, isPickerCancelled } from './backup';
@@ -87,7 +87,7 @@ export async function runFolderBackup(today: DayStr): Promise<'none' | 'written'
     if (!names.some((n) => dayOfFolderFile(n) === today)) {
       const backup = await buildBackup();
       const file = dir.createFile(folderFileName(today), BACKUP_MIME);
-      file.write(JSON.stringify(backup));
+      file.write(serializeBackup(backup));
     } else if (s.get(BACKUP_FOLDER_LAST_KEY) === today) {
       return 'already';
     }

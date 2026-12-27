@@ -43,6 +43,9 @@ const EFFECT = (() => {
 /** Whether the curl can be drawn at all — the reader keeps its swipe when not. */
 export const CURL_SUPPORTED = EFFECT !== null;
 
+/** Width of the line between two pages. Narrower than any gutter, so it never touches the text. */
+export const SPINE_W = 1.5;
+
 /** The leaves a turn draws: right then left, as `pagesInSlotOf` lists a spread. */
 export type CurlPages = { cur: number[]; next: number[] | null; prev: number[] | null };
 
@@ -55,6 +58,7 @@ export function PageCurl({
   crop,
   gutter,
   ground,
+  spine,
   onTurn,
   children,
 }: {
@@ -69,6 +73,8 @@ export function PageCurl({
   gutter: number;
   /** The reader's ground, which shows in the gutter and around the pages. */
   ground: string;
+  /** The line down a spread's gutter, or null for none. */
+  spine: string | null;
   /** A turn that finished: 1 forward, -1 back. */
   onTurn: (dir: 1 | -1) => void;
   children: ReactNode;
@@ -110,6 +116,9 @@ export function PageCurl({
   const g = dual ? gutter / 2 / leafW : 0;
   const gc = Skia.Color(ground);
   const groundRgb = [gc[0], gc[1], gc[2]];
+  const sc = Skia.Color(spine ?? ground);
+  const spineRgb = [sc[0], sc[1], sc[2]];
+  const spineW = dual && spine ? SPINE_W : 0;
   // The back of the turning leaf: paper by day, gold at night, where white flashed
   // across a black page (2026-11-03).
   const pc = Skia.Color(dark ? '#D9AF55' : '#F6F4EC');
@@ -130,6 +139,8 @@ export function PageCurl({
       single: dual ? 0 : 1,
       ground: groundRgb,
       paper: paperRgb,
+      spineRgb,
+      spineW,
     };
   });
 

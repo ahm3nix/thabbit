@@ -6,7 +6,7 @@ jest.mock('../settings', () => ({
   putSetting: async (k: string, v: string) => void mockStore.set(k, v),
 }));
 jest.mock('../backup', () => ({
-  buildBackup: async () => ({ kind: 'test' }),
+  buildBackup: async () => ({ kind: 'test', tables: { reviews: [], lineDays: [], slips: [], hadithReads: [] } }),
   isPickerCancelled: () => false,
 }));
 

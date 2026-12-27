@@ -1,5 +1,6 @@
 import {
   TASMEE_LINES,
+  coverOn,
   coverTop,
   hideLast,
   isFinished,
@@ -158,5 +159,32 @@ describe('startTasmee resuming', () => {
   });
   it('starts covered by default', () => {
     expect(startTasmee(50).revealed).toBe(0);
+  });
+});
+
+describe('coverOn', () => {
+  const at = (page: number, revealed: number) => startTasmee(page, revealed);
+
+  it('covers nothing when nothing is being recited', () => {
+    expect(coverOn(50, [50], null)).toBeNull();
+  });
+
+  it('puts the cover at the last line revealed on the recited page', () => {
+    expect(coverOn(50, [50], at(50, 4))).toBe(coverTop(50, 4));
+  });
+
+  it('has the pages either side covered before a swipe brings them in', () => {
+    expect(coverOn(51, [50], at(50, 4))).toBe(coverTop(51, 0));
+    expect(coverOn(49, [50], at(50, 4))).toBe(coverTop(49, 0));
+  });
+
+  it('in a spread, covers the leaf to come and leaves the one behind open', () => {
+    expect(coverOn(374, [373, 374], at(373, 15 - 1))).toBe(coverTop(374, 0));
+    expect(coverOn(373, [373, 374], at(374, 2))).toBeNull();
+  });
+
+  it('keeps a page just turned to covered until the recitation moves onto it', () => {
+    expect(coverOn(375, [375, 376], at(374, 14))).toBe(coverTop(375, 0));
+    expect(coverOn(376, [375, 376], at(374, 14))).toBe(coverTop(376, 0));
   });
 });

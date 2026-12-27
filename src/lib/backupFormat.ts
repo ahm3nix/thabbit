@@ -51,8 +51,12 @@
  * hadith on several dates. An older file restores unchanged. The number moves so
  * an older app refuses a newer file, whose repeats its one-row-per-hadith index
  * would reject half-way through.
+ *
+ * 10 — the tables that grow are packed: column names once, then the values. See
+ * `serializeBackup`. The rows themselves are unchanged, and an older file, with
+ * its rows spelled out, reads as it always did.
  */
-export const BACKUP_VERSION = 9;
+export const BACKUP_VERSION = 10;
 export const BACKUP_KIND = 'taahud-backup';
 
 /**
@@ -137,6 +141,62 @@ export const OPTIONAL_TABLE_NAMES: (keyof BackupTables)[] = [
   'hadithReads',
 ];
 
+/** The tables that gain rows every day, and so are packed. The rest stay readable. */
+const PACKED: (keyof BackupTables)[] = ['reviews', 'lineDays', 'slips', 'hadithReads'];
+
+/** A table with its column names said once. `same` holds the columns that never vary. */
+type PackedTable = { columns: string[]; same: Record<string, unknown>; rows: unknown[][] };
+
+/**
+ * The backup as text, for writing to a file.
+ *
+ * A row of the log used to spell out its eleven column names every time, about
+ * 178 bytes for a page read. At the user's own pace (47 pages a day) the file
+ * reached the 50 MB that `readBackupFile` refuses in 17 years, and would have
+ * been written, and unreadable, from then on (found 2026-12-27). Packed, every
+ * value is still there.
+ */
+export function serializeBackup(backup: Backup): string {
+  const tables: Record<string, unknown> = { ...backup.tables };
+  for (const name of PACKED) tables[name] = pack(backup.tables[name]);
+  return JSON.stringify({ ...backup, tables });
+}
+
+function pack(rows: unknown[]): PackedTable | unknown[] {
+  const list = rows as Record<string, unknown>[];
+  if (list.length === 0) return rows;
+  const keys = Object.keys(list[0]);
+  // Rows straight from the database all have the same columns. Any that do not
+  // are written out in full, since packing would have to invent a value.
+  if (list.some((r) => Object.keys(r).length !== keys.length || keys.some((k) => r[k] === undefined))) return rows;
+  const varies = keys.filter((k) => list.some((r) => r[k] !== list[0][k]));
+  const same = Object.fromEntries(keys.filter((k) => !varies.includes(k)).map((k) => [k, list[0][k]]));
+  return { columns: varies, same, rows: list.map((r) => varies.map((k) => r[k])) };
+}
+
+const COLUMN_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
+
+/** A packed table's rows, or null if it is not a whole one. */
+function unpack(value: unknown): unknown[] | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+  const { columns, same, rows } = value as Partial<PackedTable>;
+  if (!Array.isArray(columns) || !Array.isArray(rows)) return null;
+  if (typeof same !== 'object' || same === null || Array.isArray(same)) return null;
+  const names = [...columns, ...Object.keys(same)];
+  if (!names.every((c) => typeof c === 'string' && COLUMN_NAME.test(c)) || new Set(names).size !== names.length) return null;
+  const fixed = Object.entries(same);
+  const out: unknown[] = [];
+  for (const row of rows) {
+    if (!Array.isArray(row) || row.length !== columns.length) return null;
+    // Assigned one by one, in one order: several times quicker than spreading `same`.
+    const r: Record<string, unknown> = {};
+    for (let i = 0; i < columns.length; i++) r[columns[i]] = row[i];
+    for (let i = 0; i < fixed.length; i++) r[fixed[i][0]] = fixed[i][1];
+    out.push(r);
+  }
+  return out;
+}
+
 export type ParseResult =
   | { ok: true; backup: Backup; counts: Record<keyof BackupTables, number> }
   | { ok: false; error: string };
@@ -182,7 +242,10 @@ export function parseBackup(text: string): ParseResult {
     return { ok: false, error: 'That backup has no tables in it.' };
   }
 
-  const t = tables as Record<string, unknown>;
+  const t: Record<string, unknown> = { ...tables };
+  for (const name of PACKED) {
+    if (t[name] !== undefined && !Array.isArray(t[name])) t[name] = unpack(t[name]);
+  }
   const counts = {} as Record<keyof BackupTables, number>;
 
   for (const name of [...TABLE_NAMES, ...OPTIONAL_TABLE_NAMES]) {

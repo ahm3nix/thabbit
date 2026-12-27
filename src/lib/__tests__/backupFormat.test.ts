@@ -7,6 +7,7 @@ import {
   describeBackup,
   parseBackup,
   prepareBackup,
+  serializeBackup,
   upgradeTables,
   validateTables,
   type BackupTables,
@@ -746,5 +747,53 @@ describe('settings that belong to the phone, or cannot be stored', () => {
     const tables = { ...FULL_TABLES(), reviews: [{ id: 'nope' }] };
     const r = prepareBackup(JSON.stringify({ kind: BACKUP_KIND, version: BACKUP_VERSION, exportedAt: '', tables }));
     expect(r.ok).toBe(false);
+  });
+});
+
+describe('serializeBackup: the packed form', () => {
+  const review = (i: number, over = {}) => ({
+    id: i, page: (i % 604) + 1, categoryId: 1, vision: 'memory', rating: null, mistakes: 0, seconds: null,
+    date: '2026-12-27', earlier: false, note: null, createdAt: '2026-12-27 05:00:00', ...over,
+  });
+  const backup = (reviews: unknown[]) => ({
+    kind: BACKUP_KIND, version: BACKUP_VERSION, exportedAt: '2026-12-27T00:00:00.000Z',
+    tables: { ...FULL_TABLES(), reviews } as BackupTables,
+  }) as const;
+
+  it('gives back every value of every table', () => {
+    const b = backup([review(1), review(2, { rating: 2, note: 'a "quoted" ملاحظة', earlier: true }), review(3, { categoryId: null })]);
+    const r = parseBackup(serializeBackup(b));
+    expect(r.ok && r.backup).toEqual(b);
+    expect(r.ok && r.counts.reviews).toBe(3);
+  });
+
+  it('handles an empty log, a single row and rows with different keys', () => {
+    for (const rows of [[], [review(1)], [review(1), { id: 2, page: 5 }]]) {
+      const r = parseBackup(serializeBackup(backup(rows)));
+      expect(r.ok && r.backup.tables.reviews).toEqual(rows);
+    }
+  });
+
+  it('is under half the size of the old form', () => {
+    const b = backup(Array.from({ length: 2000 }, (_, i) => review(i + 1, { date: `2026-12-${10 + (i % 20)}` })));
+    expect(serializeBackup(b).length).toBeLessThan(JSON.stringify(b).length / 2);
+  });
+
+  it('still reads a file from before it', () => {
+    const old = { ...backup([review(1), review(2)]), version: 9 };
+    const r = parseBackup(JSON.stringify(old));
+    expect(r.ok && r.backup).toEqual(old);
+  });
+
+  it('refuses a packed table that is damaged, rather than guessing', () => {
+    const b = JSON.parse(serializeBackup(backup([review(1), review(2)])));
+    const broken = (t: unknown) => parseBackup(JSON.stringify({ ...b, tables: { ...b.tables, reviews: t } })).ok;
+    const t = b.tables.reviews;
+    expect(broken(t)).toBe(true);
+    expect(broken({ ...t, rows: [t.rows[0].slice(1)] })).toBe(false);
+    expect(broken({ ...t, rows: [5] })).toBe(false);
+    expect(broken({ ...t, columns: undefined })).toBe(false);
+    expect(broken({ ...t, columns: ['__proto__', ...t.columns.slice(1)] })).toBe(false);
+    expect(broken({ ...t, same: [] })).toBe(false);
   });
 });

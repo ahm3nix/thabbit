@@ -21,6 +21,9 @@ import { useTheme } from '@/theme';
 /** DigitalKhatt's page, 255 × 410. */
 export const PAGE_ASPECT = PAGE_SHAPE;
 
+/** How much taller than its own shape an upright page may be, to fill the screen. See `fillScreen`. */
+export const PAGE_STRETCH: number = 1.35;
+
 /** There is no colour key to crop: the page is drawn, not scanned. */
 export const TAJWID_KEY_CROP = 0;
 

@@ -3,8 +3,8 @@ import type { Rule } from './rules';
 /** The colour of each rule on the white page and on the black one. Our own shades. */
 export const TAJWEED_COLOURS: Record<'light' | 'dark', Record<Rule, string>> = {
   light: {
-    madd6: '#8E1652', madd45: '#DB1F6E', madd246: '#E2691B', madd2: '#B07D00',
-    ghunnah: '#168F43', silent: '#98A09C', heavy: '#1B5E94', qalqalah: '#1398D6',
+    madd6: '#8E1652', madd45: '#DB1F6E', madd246: '#C9540A', madd2: '#B07D00',
+    ghunnah: '#168F43', silent: '#717A75', heavy: '#1B5E94', qalqalah: '#0B7FB8',
   },
   dark: {
     madd6: '#E0559B', madd45: '#FF7DB0', madd246: '#FF9A52', madd2: '#F2C230',

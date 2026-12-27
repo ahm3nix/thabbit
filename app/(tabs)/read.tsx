@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, AppState, BackHandler, FlatList, Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/ui/AppText';
 import { coveredPagesQuery } from '@/db/bookmark';
@@ -41,7 +41,7 @@ import {
   type ResumePoint,
 } from '@/lib/bookmark';
 import { hapticSaved, hapticSelect } from '@/lib/haptics';
-import { fillPageWidth, fitSpread, isLandscape, sizeClassOf, toolbarMetrics } from '@/lib/layout';
+import { fillPageWidth, fillScreen, fitSpread, isLandscape, sizeClassOf, toolbarMetrics } from '@/lib/layout';
 import { useReaderOrientation } from '@/lib/useReaderOrientation';
 import { TOTAL_PAGES, pageLabel } from '@/lib/mushaf';
 import { clampPage, pageOfAyah, readerHeading } from '@/lib/mushafNav';
@@ -60,6 +60,7 @@ import {
   unmarkSlip as unmarkTasmeeSlip,
   reveal as revealLine,
   startTasmee,
+  coverOn,
   totalSlips,
   type TasmeeState,
 } from '@/lib/tasmee';
@@ -74,13 +75,13 @@ import { useThemePrefs } from '@/state/themePrefs';
 import { font, fonts, radius, space, useAppDark, useTheme, type Theme } from '@/theme';
 import { CategoryPicker } from '@/ui/CategoryPicker';
 import { Body, Button, Chip, IconButton, nameStyle } from '@/ui/kit';
-import { MushafPage, TAJWID_KEY_CROP, pageAspect } from '@/ui/MushafPage';
+import { MushafPage, PAGE_STRETCH, TAJWID_KEY_CROP, pageAspect } from '@/ui/MushafPage';
 import { MushafIndex } from '@/ui/MushafIndex';
-import { CURL_SUPPORTED, PageCurl } from '@/ui/PageCurl';
+import { CURL_SUPPORTED, PageCurl, SPINE_W } from '@/ui/PageCurl';
 import { TranslationPanel } from '@/ui/TranslationPanel';
 import { AyahPopup } from '@/ui/AyahPopup';
 import { ayahAt, lineAt, wordAt } from '@/mushaf/ayahAt';
-import { IS_PUBLIC_EDITION, READER_GROUND } from '@/mushaf/edition';
+import { IS_PUBLIC_EDITION, READER_GROUND, SPINE_LINE } from '@/mushaf/edition';
 import { parseRef, type AyahRef } from '@/quran/text';
 import { ZoomPan } from '@/ui/ZoomPan';
 
@@ -1464,12 +1465,13 @@ export default function ReadScreen() {
     // Reciting counts as a sheet being up. The tasmee' bar carries the only way
     // to move the cover, and a bar that fades out four seconds into a page the
     // user is still reciting would strand them looking at a covered page with
-    // nothing to press.
+    // nothing to press. Sideways that bar stands on its own whatever the chrome
+    // does, and the height matters more, so there the timer runs.
     //
     // So does the translation panel. It rides on the chrome, and timing the
     // chrome out took the panel with it a few seconds into reading an ayah's
     // meaning — the one thing the panel is for. A tap on the page still hides both.
-    if (prefs.chromeHidden || indexOpen || pickerOpen || tasmee || (translationOn && trOpen)) return;
+    if (prefs.chromeHidden || indexOpen || pickerOpen || (tasmee && !landscape) || (translationOn && trOpen)) return;
     const id = setTimeout(() => prefs.setChromeHidden(true), AUTO_HIDE_MS);
     return () => clearTimeout(id);
   }, [
@@ -1478,6 +1480,7 @@ export default function ReadScreen() {
     indexOpen,
     pickerOpen,
     tasmee,
+    landscape,
     translationOn,
     trOpen,
     page,
@@ -1560,14 +1563,31 @@ export default function ReadScreen() {
   /** Filling the width can make the page taller than the screen; then it scrolls. */
   const availH = Math.max(0, box.h - pagerInset.top - pagerInset.bottom);
   // Two pages go edge to edge, widened sideways rather than scrolled (see `fitSpread`); one fills the width.
-  const fitted = useMemo(
-    () =>
-      dual
-        ? fitSpread(box.w, availH, pageAspect(crop), metrics.gutter)
-        : fillPageWidth(box.w, pageAspect(crop), leaves, metrics.gutter),
-    [dual, box.w, availH, crop, leaves, metrics.gutter],
-  );
-  const scrolls = fitted.h > availH + 1;
+  /**
+   * The height one upright page may fill. While reading it is the whole screen
+   * less the cutout and the gesture bar, whatever bars are up: they float over the
+   * page, and the tab bar going away must not lay the page out again. The insets
+   * are those the app started with, since hiding the status bar changes them.
+   */
+  const edges = initialWindowMetrics?.insets ?? insets;
+  const inset = tasmee !== null || panelOpen;
+  const room = inset
+    ? availH - (prefs.chromeHidden ? edges.top * 2 : 0)
+    : Math.max(box.h, win.height) - edges.top - edges.bottom;
+  const fitted = useMemo(() => {
+    if (!dual) {
+      const one = fillPageWidth(box.w, pageAspect(crop), 1, metrics.gutter);
+      return { w: one.w, h: fillScreen(one.h, room, PAGE_STRETCH) };
+    }
+    // Reciting keeps the height the page is read at, and scrolls it after the
+    // cover. Fitted between the bars, a sideways page had fifteen lines in a
+    // third of the screen, too small to read (his report, 2026-12-27).
+    return fitSpread(box.w, tasmee ? box.h : availH, pageAspect(crop), metrics.gutter);
+  }, [dual, box.w, box.h, tasmee !== null, availH, room, crop, metrics.gutter]);
+  // A page made to fill the screen is taller than the box only while the tab bar
+  // is up, and then the bar floats over its foot, as it always did.
+  const filled = !dual && !inset && fitted.h <= room + 1;
+  const scrolls = !filled && fitted.h > availH + 1;
   /** What a pinch scales: both leaves and the gutter between them, as one sheet. */
   const spreadW = dual ? fitted.w * leaves + metrics.gutter : fitted.w;
 
@@ -1626,8 +1646,13 @@ export default function ReadScreen() {
    * on skipped it. It is now covered whole until its turn, and the bar offers
    * it once the first leaf is through.
    */
-  const nextLeaf =
-    tasmee && dual && page !== null ? (pagesOnScreen(page, dual).find((p) => p > tasmee.page) ?? null) : null;
+  const onScreenNow = page === null ? [] : pagesOnScreen(page, dual);
+  /**
+   * The page the bar offers once this one is through: the other leaf, or, since
+   * 2026-12-27, the page over the turn. Only the leaf had a button before, so
+   * upright and at the end of a spread there was nothing to press.
+   */
+  const nextToRecite = tasmee && tasmee.page < TOTAL_PAGES ? tasmee.page + 1 : null;
   const revealedLines = tasmee?.revealed ?? 0;
   useEffect(() => {
     if (recitingPage === null || !scrolls) return;
@@ -1724,6 +1749,7 @@ export default function ReadScreen() {
   const listKey = `${dual ? 'dual' : 'single'}-${Math.round(box.w)}`;
 
   const readerGround = READER_GROUND[t.dark ? 'dark' : 'light'] ?? t.bg;
+  const spineLine = dual ? SPINE_LINE[t.dark ? 'dark' : 'light'] : null;
   if (page === null) {
     return <View style={[styles.fill, { backgroundColor: readerGround }]} onLayout={onLayout} />;
   }
@@ -1749,6 +1775,7 @@ export default function ReadScreen() {
             crop={crop}
             gutter={metrics.gutter}
             ground={readerGround}
+            spine={spineLine}
             onTurn={onCurlTurn}>
           <FlatList
             ref={listRef}
@@ -1836,18 +1863,9 @@ export default function ReadScreen() {
                             onSingleTap={onSingleTap}
                             onAyahPress={ayahPressOn ? onAyahPress : wordSlipOn ? onWordSlip : undefined}
                             crop={crop}
-                            // Only the page being recited. The other leaf of a
-                            // spread is a different page and is not part of
-                            // this test — covering it too would hide something
-                            // nobody was asked about.
                             // The leaf after it waits fully covered for its turn.
-                            cover={
-                              tasmee?.page === p
-                                ? coverTop(p, tasmee.revealed)
-                                : tasmee && p === nextLeaf
-                                ? coverTop(p, 0)
-                                : null
-                            }
+                            // So do the pages a swipe would bring in.
+                            cover={coverOn(p, onScreenNow, tasmee)}
                             // The line the "I slipped" button is about. Nothing
                             // before the first reveal, when there is no line yet
                             // to have been wrong about.
@@ -1858,6 +1876,12 @@ export default function ReadScreen() {
                             }
                           />
                         ))}
+                        {spineLine ? (
+                          <View
+                            pointerEvents="none"
+                            style={[styles.spine, { left: (spreadW - SPINE_W) / 2, backgroundColor: spineLine }]}
+                          />
+                        ) : null}
                       </View>
                     </ZoomPan>
                   );
@@ -1968,6 +1992,8 @@ export default function ReadScreen() {
                   void hapticSelect();
                   setReciting(true);
                   coverPage(page);
+                  // Sideways the toolbars take half the height. A tap brings them back.
+                  if (landscape) prefs.setChromeHidden(true);
                 }}
               />
             ) : null}
@@ -2140,6 +2166,8 @@ export default function ReadScreen() {
           onLayout={onBarLayout('tasmee')}
           style={[
             styles.tasmeeBar,
+            // Sideways, one row: every row here is a line of the page.
+            landscape && styles.tasmeeBarWide,
             {
               backgroundColor: t.surface,
               borderTopColor: t.gold,
@@ -2166,7 +2194,7 @@ export default function ReadScreen() {
             for free. Cover and Stop are an icon each, next to the button they
             undo, their labels still on them for a screen reader.
           */}
-          <View style={styles.tasmeeStatus}>
+          <View style={[styles.tasmeeStatus, landscape && styles.tasmeeStatusWide]}>
             {/*
               One line, clipped rather than wrapped: a bar that changes height
               between two reveals drags the page up and down under it.
@@ -2231,7 +2259,7 @@ export default function ReadScreen() {
               how it went is optional. Turning the page moves on without an
               answer, and the next page arrives covered.
             */
-            <View style={styles.tasmeeRow}>
+            <View style={[styles.tasmeeRow, landscape && styles.tasmeeRowWide]}>
               {recordingId !== null && filed?.page === tasmee.page ? (
                 <View style={styles.tasmeeRate}>
                   {(
@@ -2253,13 +2281,18 @@ export default function ReadScreen() {
               ) : (
                 <View style={styles.tasmeeRate} />
               )}
-              {nextLeaf !== null ? (
+              {nextToRecite !== null ? (
                 <Button
-                  label={tr('tasmee.nextLeaf', { page: nextLeaf })}
+                  label={tr('tasmee.nextLeaf', { page: nextToRecite })}
                   icon="chevron-down"
                   onPress={() => {
                     void hapticSelect();
-                    coverPage(nextLeaf);
+                    if (!onScreenNow.includes(nextToRecite)) {
+                      // Only the current page reports its zoom, and the new one never will.
+                      setZoomed(false);
+                      goTo(nextToRecite);
+                    }
+                    coverPage(nextToRecite);
                   }}
                 />
               ) : null}
@@ -2273,7 +2306,7 @@ export default function ReadScreen() {
               />
             </View>
           ) : (
-          <View style={styles.tasmeeRow}>
+          <View style={[styles.tasmeeRow, landscape && styles.tasmeeRowWide]}>
             {/* The one thing you came to do takes the whole row it is on, less
                 the two icons; the icons are what you press to take it back. */}
             <View style={styles.tasmeeReveal}>
@@ -2699,6 +2732,7 @@ const styles = StyleSheet.create({
   cell: { alignItems: 'center', justifyContent: 'center', height: '100%' },
   cellBackdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   scrollCell: { alignItems: 'center', justifyContent: 'center' },
+  spine: { position: 'absolute', top: 0, bottom: 0, width: SPINE_W },
   spread: { flexDirection: 'row-reverse', alignItems: 'center' },
   /**
    * The bars float over the page rather than sitting in the layout. That is what
@@ -2729,6 +2763,9 @@ const styles = StyleSheet.create({
     paddingTop: space.md,
     gap: space.sm,
   },
+  tasmeeBarWide: { flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingTop: space.sm },
+  tasmeeStatusWide: { flex: 2 },
+  tasmeeRowWide: { flex: 3 },
   tasmeeStatus: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   // Shrinks and clips before anything else in the row does: the slip control
   // beside it is a button, and a button that has been squeezed to nothing

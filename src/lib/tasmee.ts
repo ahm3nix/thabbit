@@ -48,6 +48,23 @@ export function coverTop(page: number, revealed: number): number {
 }
 
 /**
+ * Where page `p`'s cover begins, as a fraction of its height, or null for a
+ * page that lies open. `onScreen` is what is in front of the reader.
+ *
+ * Every page mounted is covered, not only the one being recited: the pages
+ * either side used to lie open until a swipe had come to rest, so turning
+ * showed the whole of the next page before its cover dropped (his report,
+ * 2026-12-27). The one exception is the leaf of an open spread that comes
+ * before the recited one: it has had its turn.
+ */
+export function coverOn(p: number, onScreen: readonly number[], tasmee: TasmeeState | null): number | null {
+  if (!tasmee) return null;
+  if (p === tasmee.page) return coverTop(p, tasmee.revealed);
+  if (p < tasmee.page && onScreen.includes(p) && onScreen.includes(tasmee.page)) return null;
+  return coverTop(p, 0);
+}
+
+/**
  * The band one line occupies, as fractions of page height — for pointing at the
  * line the user has just been asked about.
  */

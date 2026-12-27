@@ -13,6 +13,9 @@ export const APP_NAME: Readonly<Record<'en' | 'ar' | 'ur', string>> = {
 
 export const READER_GROUND: Readonly<{ light: string | null; dark: string | null }> = { light: '#FFFFFF', dark: '#000000' };
 
+/** The gold line down the gutter between the two pages of a spread (the user's ask, 2026-12-27). */
+export const SPINE_LINE: Readonly<{ light: string | null; dark: string | null }> = { light: '#BC8A30', dark: '#D9AF55' };
+
 export const IS_PUBLIC_EDITION: boolean = true;
 
 export const APP_SCHEME: string = 'thabbit';

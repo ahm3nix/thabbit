@@ -1,6 +1,6 @@
 import { Directory, File, Paths } from 'expo-file-system';
 
-import { BACKUP_EXT } from '@/lib/backupFormat';
+import { BACKUP_EXT, serializeBackup } from '@/lib/backupFormat';
 import { type DayStr } from '@/lib/dates';
 
 import { buildBackup } from './backup';
@@ -123,7 +123,7 @@ export async function runAutoBackup(
     // truncated snapshot sitting where a good one should be.
     const backup = await buildBackup();
     file.create();
-    file.write(JSON.stringify(backup));
+    file.write(serializeBackup(backup));
 
     prune();
     return { result: 'written', name };

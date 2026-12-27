@@ -109,7 +109,21 @@ export function useLiveFonts(): SkTypefaceFontProvider | null {
 }
 
 
-type Run = { text: string; color: string };
+/** `thin`: at the font's own weight, for what is ornament rather than text. */
+type Run = { text: string; color: string; thin?: boolean };
+
+/**
+ * The page is drawn bold, the surah, juz and page number with it: the Madina font has one weight, and its
+ * strokes were too thin to read on a phone (his report, 2026-12-27). Skia
+ * thickens the strokes itself when asked for a weight the font lacks. The
+ * widths of the words do not change, so neither do the lines or the taps.
+ */
+const BOLD = { weight: 700 };
+
+/** An ayah's number inside its ring, by how many digits: size, how far up (both in em), and squeeze. */
+const NUMBER = [[0, 0, 1], [0.74, 0.17, 1], [0.62, 0.18, 1], [0.58, 0.17, 0.8]] as const;
+const RING = '\u06DD';
+const SAJDAH = '\u06E9';
 
 function para(
   fonts: SkTypefaceFontProvider,
@@ -130,6 +144,7 @@ function para(
       fontFamilies: [family],
       fontSize: size,
       color: Skia.Color(r.color),
+      ...(r.thin ? null : { fontStyle: BOLD }),
       ...(features ? { fontFeatures: features } : null),
     });
     b.addText(r.text);
@@ -203,18 +218,22 @@ export function drawLivePage(
   const k = tajweed && style === 'dark' ? { ...PALETTE.dark, ...COLOURED_DARK } : PALETTE[style];
   const colour = (r: Rule | null) => (r ? TAJWEED_COLOURS[style][r] : k.ink);
   const rules = tajweed ? pageRules(pi) : null;
-  const fs = typeSizeFor(H);
-  const LH = PITCH * fs;
+  // The type is as large as the page's width allows. A page taller than its own
+  // shape (`fillScreen`) spreads its head, lines and foot by `u`, so where the
+  // lines fall, as shares of the height, is the same at any shape (`linesOf`).
+  const u = typeSizeFor(H);
+  const fs = typeSizeFor(Math.min(H, W / PAGE_SHAPE));
+  const LH = PITCH * u;
   const side = GEOM.side * fs;
   const measure = W - 2 * side;
-  const top = GEOM.pad * fs;
+  const top = GEOM.pad * u;
   const meta = LIVE_META[pi];
   const lines = LIVE_PAGES[pi];
   const boxes: WordBox[] = [];
 
   // ── Head: the surah in a cartouche on the right, the juz on the left, a rule between.
-  const headMid = top + (GEOM.head * fs) / 2;
-  const cartSize = 0.56 * fs;
+  const headMid = top + (GEOM.head * u) / 2;
+  const cartSize = 0.8 * fs;
   const cart = (text: string, right: boolean) => {
     const p = para(fonts, [{ text, color: k.goldText }], cartSize, 'Amiri');
     const w = widthOf(p) + 2 * 0.65 * cartSize;
@@ -231,21 +250,22 @@ export function drawLivePage(
   c.drawLine(juz.x + juz.w + gap, headMid, sura.x - gap, headMid, strokePaint(k.gold, 0.035 * fs, 0.6));
 
   // ── The lines. The opening pair has fewer than 15 and sits in the middle.
-  const linesTop = top + GEOM.head * fs;
+  const linesTop = top + GEOM.head * u;
   const firstTop = linesOf(pi).top * H;
   const space = (size: number, features?: SkTextFontFeatures[]) =>
     widthOf(para(fonts, [{ text: 'ب ب', color: k.ink }], size, 'Madina', features)) -
     2 * widthOf(para(fonts, [{ text: 'ب', color: k.ink }], size, 'Madina', features));
 
-  const wordRuns = (w: LiveWord): Run[] => {
-    if (w.marker) return [{ text: w.w, color: k.marker }];
-    const r = rules?.get(w);
+  const wordRuns = (w: LiveWord, r = rules?.get(w)): Run[] => {
+    // Its number is set over it, larger and in the text's ink.
+    if (w.marker) return [{ text: RING, color: k.marker, thin: true }];
+    if (w.w.endsWith(SAJDAH)) return [...wordRuns({ ...w, w: w.w.slice(0, -1) }, rules?.get(w)), { text: SAJDAH, color: k.gold }];
     if (r) {
       const n = w.w.startsWith(RUB) ? [...RUB].length : 0;
       const runs = coloured([...w.w].slice(n).join(''), r.slice(n), colour);
-      return n ? [{ text: RUB, color: k.gold }, ...runs] : runs;
+      return n ? [{ text: RUB, color: k.gold, thin: true }, ...runs] : runs;
     }
-    if (w.w.startsWith(RUB)) return [{ text: RUB, color: k.gold }, { text: w.w.slice(RUB.length), color: k.ink }];
+    if (w.w.startsWith(RUB)) return [{ text: RUB, color: k.gold, thin: true }, { text: w.w.slice(RUB.length), color: k.ink }];
     return [{ text: w.w, color: k.ink }];
   };
 
@@ -264,6 +284,8 @@ export function drawLivePage(
     sx = Math.min(widen, ...fits) * 0.997;
   }
 
+  /** The top of the line that holds a sajdah, if the page has one. */
+  let sajdah: number | null = null;
   lines.forEach((l, li) => {
     const lw = measure * l.ratio;
     const x0 = side + (measure - lw) / 2;
@@ -324,16 +346,37 @@ export function drawLivePage(
       x -= w;
       paintAt(c, p, x, baseline, lineSx);
       const wd = words[i];
+      if (wd.marker) {
+        const digits = arabicNumber(wd.a);
+        const [size, up, squeeze] = NUMBER[digits.length];
+        const n = para(fonts, [{ text: digits, color: k.ink }], size * fs, 'Amiri');
+        const nsx = lineSx * squeeze;
+        paintAt(c, n, x + (w - widthOf(n) * nsx) / 2, baseline - up * fs, nsx);
+      } else if (wd.w.endsWith(SAJDAH)) {
+        sajdah = y0;
+      }
       boxes.push({ key: `${wd.s}:${wd.a}`, word: `${wd.s}:${wd.a}:${wd.n}`, x, y: y0, w, h: LH });
       x -= gapW * lineSx;
     });
   });
 
+  // ── A sajdah: a notched gold tab on the page's outer edge, beside its line.
+  if (sajdah !== null) {
+    const right = pi % 2 === 0;
+    const edge = right ? W : 0;
+    const inner = edge + (right ? -1 : 1) * 0.42 * fs;
+    const notch = edge + (right ? -1 : 1) * 0.19 * fs;
+    const t = sajdah + 0.14 * LH;
+    const b = sajdah + 0.86 * LH;
+    const tab = Skia.Path.MakeFromSVGString(`M${edge} ${t}L${inner} ${t}L${notch} ${(t + b) / 2}L${inner} ${b}L${edge} ${b}Z`);
+    if (tab) c.drawPath(tab, fillPaint(k.gold));
+  }
+
   // ── Foot: the page number between two rules that fade outwards.
-  const footMid = linesTop + 15 * LH + (GEOM.foot * fs) / 2;
-  const num = para(fonts, [{ text: arabicNumber(pi + 1), color: k.goldText }], 0.62 * fs, 'Amiri');
+  const footMid = linesTop + 15 * LH + (GEOM.foot * u) / 2;
+  const num = para(fonts, [{ text: arabicNumber(pi + 1), color: k.goldText }], 0.9 * fs, 'Amiri');
   const nw = widthOf(num);
-  paintAt(c, num, W / 2 - nw / 2, baselineIn(num, footMid - 0.31 * fs, 0.62 * fs));
+  paintAt(c, num, W / 2 - nw / 2, baselineIn(num, footMid - 0.45 * fs, 0.9 * fs));
   const fadeW = 0.26 * measure;
   const fgap = 0.45 * fs;
   const th = 0.04 * fs;

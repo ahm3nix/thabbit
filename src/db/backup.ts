@@ -9,6 +9,7 @@ import {
   DEVICE_ONLY_SETTINGS,
   portableSettings,
   prepareBackup,
+  serializeBackup,
   type Backup,
 } from '@/lib/backupFormat';
 import { today } from '@/state/devClock';
@@ -81,7 +82,7 @@ export async function exportBackup(): Promise<{ uri: string; shared: boolean }> 
 
   if (file.exists) file.delete();
   file.create();
-  file.write(JSON.stringify(backup));
+  file.write(serializeBackup(backup));
 
   const canShare = await Sharing.isAvailableAsync();
   if (canShare) {
@@ -128,7 +129,7 @@ export async function saveBackupToFolder(): Promise<{ name: string; uri: string 
   // name collision itself ("backup-2026-10-27 (1).taahud") rather than overwriting
   // whatever is already there. The name it settled on is read back off the file.
   const file = folder.createFile(backupFileName(), BACKUP_MIME);
-  file.write(JSON.stringify(backup));
+  file.write(serializeBackup(backup));
   return { name: file.name, uri: file.uri };
 }
 
@@ -251,5 +252,9 @@ export function readBackupFile(uri: string): string {
   return file.textSync();
 }
 
-/** Far above any real backup (a year of reading is well under 1 MB). */
-export const MAX_BACKUP_BYTES = 50 * 1024 * 1024;
+/**
+ * A guard against a file that is no backup at all, not a limit on the log: it
+ * must stay above anything the app could write. At 47 pages a day a packed
+ * backup grows by about a megabyte a year. See `serializeBackup`.
+ */
+export const MAX_BACKUP_BYTES = 100 * 1024 * 1024;

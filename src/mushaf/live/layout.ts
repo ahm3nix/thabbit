@@ -124,9 +124,12 @@ export const LIVE_META: LivePageMeta[] = LIVE_PAGES.map((lines) => {
  * number between rules. The type size is whatever lets all of it fill the
  * page height.
  */
-export const GEOM = { pad: 0.25, side: 0.5, head: 1.05, foot: 1.3 } as const;
-/** Line pitch in em: DigitalKhatt's 1.77, with the type set a touch under it. */
-export const PITCH = 1.77 / 0.9;
+export const GEOM = { pad: 0.25, side: 0.5, head: 1.35, foot: 1.45 } as const;
+/**
+ * Line pitch in em: DigitalKhatt's 1.77, with the type set a touch under it, less
+ * what the larger head and foot took (2026-12-27), so the type kept its size.
+ */
+export const PITCH = 1.77 / 0.9 - 0.03;
 export const typeSizeFor = (pageHeight: number) =>
   pageHeight / (2 * GEOM.pad + GEOM.head + GEOM.foot + 15 * PITCH);
 

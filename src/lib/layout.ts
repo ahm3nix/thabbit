@@ -62,6 +62,16 @@ export function fillPageWidth(
 }
 
 /**
+ * How tall to make one upright page: all the `room` there is, but never less
+ * than its own height, nor more than `stretch` times it. The drawn mushaf puts
+ * the extra between its lines; a scan cannot stretch and passes 1. Chosen from
+ * the browser preview on 2026-12-27: almost a third of the screen was bare.
+ */
+export function fillScreen(natural: number, room: number, stretch: number): number {
+  return Math.max(natural, Math.min(room, natural * stretch));
+}
+
+/**
  * Two pages, edge to edge: each leaf is half the width, and as tall as the
  * screen allows. Where the true shape would be taller than the screen — any
  * phone or tablet held sideways — the height is capped and the scan is widened
