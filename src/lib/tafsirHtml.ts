@@ -36,8 +36,11 @@ export function decodeEntities(s: string): string {
   });
 }
 
-const BLOCK = new Set(['p', 'div', 'li', 'ul', 'ol', 'blockquote', 'section']);
-const HEADING = /^h[1-6]$/;
+const BLOCK = new Set(['p', 'div', 'li', 'ul', 'ol', 'blockquote', 'section', 'table', 'tr', 'hr']);
+/** Quranpedia's text has its digits turned Arabic, inside tags too: <h٥>. */
+const HEADING = /^h[1-6١-٦]$/;
+/** Between the two halves of a line of verse, which the source keeps in two table cells. */
+const HALF_GAP = '\u2003\u2003';
 
 export function parseTafsir(html: string): Block[] {
   const blocks: Block[] = [];
@@ -74,7 +77,7 @@ export function parseTafsir(html: string): Block[] {
     else current.runs.push(quran ? { text: clean, quran: true } : { text: clean });
   };
 
-  const tag = /<\s*(\/?)\s*([a-z0-9]+)([^>]*)>/gi;
+  const tag = /<\s*(\/?)\s*([a-z0-9٠-٩]+)([^>]*)>/gi;
   let at = 0;
   let m: RegExpExecArray | null;
   while ((m = tag.exec(html))) {
@@ -94,6 +97,12 @@ export function parseTafsir(html: string): Block[] {
     }
     if (BLOCK.has(name)) {
       close();
+      continue;
+    }
+    if (name === 'td' || name === 'th') {
+      // Added past `push`, which would collapse it to one space.
+      const line = current as Block | null;
+      if (!closing && line) line.runs[line.runs.length - 1].text += HALF_GAP;
       continue;
     }
     if (name === 'span') {

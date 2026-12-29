@@ -3,11 +3,11 @@
 export type SurahText = {
   /** The Uthmani text, Tanzil Project. */
   ar: string[];
-  /** at-Tafsir al-Muyassar, the Arabic translation. */
+  /** at-Tafsir al-Muyassar, the Arabic translation, from QuranEnc.com unchanged. */
   mu: string[];
-  /** Saheeh International. */
+  /** Saheeh International, its misprints put right (scripts/quran-text-fixes.json). */
   en: string[];
-  /** Fateh Muhammad Jalandhry. */
+  /** Fateh Muhammad Jalandhry, likewise. */
   ur: string[];
 };
 

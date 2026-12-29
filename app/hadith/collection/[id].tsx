@@ -2,9 +2,11 @@ import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { hadeethById, useCollection } from '@/db/hadeethEnc';
+import { hadeethCorrections } from '@/lib/corrections';
 import { useLang, useT, useTextDir } from '@/state/langPrefs';
 import { font, fonts, space, urduText, useTheme } from '@/theme';
 import { Text } from '@/ui/AppText';
+import { CorrectionNote } from '@/ui/CorrectionNote';
 import { Body, Card, SectionHeader } from '@/ui/kit';
 import { Screen } from '@/ui/Screen';
 
@@ -60,6 +62,7 @@ export default function CollectionHadithScreen() {
           </Card>
         </>
       ) : null}
+      <CorrectionNote items={hadeethCorrections(Number(id), lang)} />
       <Text style={[styles.small, styles.gap, { color: t.textDim }, dir]}>{tr('collection.source')}</Text>
     </Screen>
   );

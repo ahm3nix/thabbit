@@ -108,6 +108,29 @@ describe('tafsir HTML', () => {
     }
   });
 
+  it('puts each line of a poem on its own, with a gap between its halves', () => {
+    const html = "قال:<table class='poem'><tr><td>صدر أول</td><td>عجز أول</td></tr><tr><td>صدر ثان</td><td>عجز ثان</td></tr></table>يعني كذا<hr>حاشية";
+    const blocks = parseTafsir(html);
+    expect(blocks.map((b) => b.runs.map((r) => r.text).join(''))).toEqual([
+      'قال:',
+      'صدر أول\u2003\u2003عجز أول',
+      'صدر ثان\u2003\u2003عجز ثان',
+      'يعني كذا',
+      'حاشية',
+    ]);
+    expect(blocksLetters(blocks)).toBe(plainLetters(html));
+  });
+
+  it('reads a heading whose number is written in Arabic digits', () => {
+    const html = '<h٥>جزء من السابقة:</h٥><span>فإذا تقرر</span><h٣>باب</h٣>ثم';
+    expect(parseTafsir(html)).toEqual([
+      { kind: 'h', runs: [{ text: 'جزء من السابقة:' }] },
+      { kind: 'p', runs: [{ text: 'فإذا تقرر' }] },
+      { kind: 'h', runs: [{ text: 'باب' }] },
+      { kind: 'p', runs: [{ text: 'ثم' }] },
+    ]);
+  });
+
   it('returns nothing for an empty entry', () => {
     expect(parseTafsir('')).toEqual([]);
     expect(parseTafsir('<p> </p>')).toEqual([]);

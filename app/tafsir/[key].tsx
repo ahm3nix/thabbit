@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, View, type TextStyle } from 'react-nativ
 import { putSetting, useSettings } from '@/db/settings';
 import { groupFor, useTafsir } from '@/db/tafsir';
 import { surahEntry } from '@/lib/mushafNav';
+import { tafsirCorrections } from '@/lib/corrections';
 import type { Block } from '@/lib/tafsirHtml';
 import {
   parseTranslation,
@@ -25,6 +26,7 @@ import { font, fonts, radius, space, urduText, useTheme } from '@/theme';
 import { Text } from '@/ui/AppText';
 import { ArabicBlock, AyahMark, LATIN, TranslationLines } from '@/ui/dua';
 import { ayahText } from '@/quran/text';
+import { CorrectionNote } from '@/ui/CorrectionNote';
 import { Body, Button, Card, Chip } from '@/ui/kit';
 import { Screen } from '@/ui/Screen';
 
@@ -119,6 +121,9 @@ export default function TafsirScreen() {
         ) : group ? (
           <Card>
             <TafsirBlocks blocks={group.blocks} lang={info.lang} />
+            {info.source === 'quranenc' ? (
+              <CorrectionNote items={tafsirCorrections(id, ref.surah, group.from, group.to)} />
+            ) : null}
           </Card>
         ) : (
           <Card>
@@ -139,7 +144,7 @@ export default function TafsirScreen() {
       </View>
 
       <Text style={[styles.small, { color: t.textDim }, dir]}>
-        {tr(info.source === 'quranpedia' ? 'tafsir.sourceQuranpedia' : info.source === 'quranenc' ? 'tafsir.sourceQuranEnc' : 'tafsir.source', { name: info.label[lang], by: info.by[lang] })}
+        {tr(info.source === 'quranpedia' ? 'tafsir.sourceQuranpedia' : info.source === 'quranenc' ? (info.lang === 'ur' ? 'tafsir.sourceSadiUrdu' : 'tafsir.sourceQuranEnc') : 'tafsir.source', { name: info.label[lang], by: info.by[lang] })}
       </Text>
       <Text style={[styles.small, styles.gapTop, { color: t.textDim }, dir]}>{tr(IS_PUBLIC_EDITION ? 'tafsir.offlinePublic' : 'tafsir.offline')}</Text>
     </Screen>

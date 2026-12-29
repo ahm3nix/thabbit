@@ -56,8 +56,8 @@
 <h2 align="center">Sources and rights · المصادر</h2>
 
 - Mushaf: DigitalKhatt, by Amine Anane, with Tarteel (MIT; font under the SIL Open Font License)
-- Qur'an text and translations: [tanzil.net](https://tanzil.net), for non-commercial use, and [QuranEnc.com](https://quranenc.com)
-- Tafsir: [Quranpedia.net](https://quranpedia.net) and QuranEnc.com
+- Qur'an text and translations: [tanzil.net](https://tanzil.net), for non-commercial use, and [QuranEnc.com](https://quranenc.com). The Arabic is unedited; obvious typing mistakes in the bundled English and Urdu are corrected
+- Tafsir: [Quranpedia.net](https://quranpedia.net) (obvious typing mistakes corrected) and QuranEnc.com (unedited, except that the honorifics in the Urdu as-Sa'di are written out)
 - Hadith Arabic: [hadith-api](https://github.com/fawazahmed0/hadith-api)
 - Prayer times: the adhan library (Batoul Apps); towns from [GeoNames](https://www.geonames.org), CC BY 4.0
 
