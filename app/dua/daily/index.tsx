@@ -19,6 +19,7 @@ import { Screen } from '@/ui/Screen';
 /** One icon per section; a section the map does not know gets the book. */
 const ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   forgiven: 'sparkles-outline',
+  makingDua: 'hand-right-outline',
   toilet: 'water-outline',
   sleep: 'bed-outline',
   home: 'home-outline',

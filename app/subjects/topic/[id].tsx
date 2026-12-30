@@ -15,8 +15,8 @@ import { useLang, useT, useTextDir } from '@/state/langPrefs';
 import { font, fonts, ground, space, useTheme } from '@/theme';
 import { Text } from '@/ui/AppText';
 import { ArabicBlock, AyahMark, TafsirLink, TranslationLines } from '@/ui/dua';
-import { Button, Card } from '@/ui/kit';
-import { ReadProgress, ReadTick, useReadThrough } from '@/ui/readThrough';
+import { Button } from '@/ui/kit';
+import { ReadCard, ReadProgress, useReadThrough } from '@/ui/readThrough';
 import { ArticleText, Heading, TopicHadith, useSubjectLangs } from '@/ui/subjects';
 import { TranslationChips } from '@/ui/TranslationChips';
 
@@ -49,7 +49,7 @@ export default function SubjectTopicScreen() {
     return rows.map((r) => (r.kind === 'ayah' ? ++n : 0));
   }, [rows]);
   const topicId = Number(id);
-  const { done, meta, toggle, reset, all } = useReadThrough(topicReadKey(topicId), ayahCount, async (count) => {
+  const { done, meta, upcoming, toggle, reset, all } = useReadThrough(topicReadKey(topicId), ayahCount, async (count) => {
     if (!topic) return;
     const key = subjectDoneKey(sections[topic.section].key);
     const read = parseTopicsDone(await getSetting(key));
@@ -160,7 +160,33 @@ export default function SubjectTopicScreen() {
           const surah = surahEntry(ref.surah);
           const page = pageOfAyah(ref.surah, ref.ayah);
           return (
-            <Card>
+            <ReadCard
+              done={done?.has(numbers[index]) ?? false}
+              next={upcoming === numbers[index]}
+              label={`${lang === 'en' ? (surah?.name ?? '') : (surah?.nameAr ?? '')} ${ref.surah}:${ref.ayah}`}
+              onPress={() => {
+                const next = toggle(numbers[index]);
+                if (next === null) hapticSelect();
+                else {
+                  void hapticSaved();
+                  goTo(next);
+                }
+              }}
+              foot={
+                <View style={styles.links}>
+                  {page ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      hitSlop={6}
+                      onPress={() => router.push(`/read?page=${page}&from=subjects`)}
+                      style={styles.open}>
+                      <Ionicons name="book-outline" size={16} color={t.leaf} />
+                      <Text style={[styles.openText, { color: t.leaf }]}>{tr('fav.open')}</Text>
+                    </Pressable>
+                  ) : null}
+                  <TafsirLink ayah={ref} />
+                </View>
+              }>
               <Text style={[styles.surah, { color: t.text }, dir]} numberOfLines={1}>
                 {lang === 'en' ? (surah?.name ?? '') : (surah?.nameAr ?? '')}
                 <Text style={[styles.ref, { color: t.gold }]}>{`  ${ref.surah}:${ref.ayah}`}</Text>
@@ -172,31 +198,7 @@ export default function SubjectTopicScreen() {
                 </ArabicBlock>
               ) : null}
               <TranslationLines ayah={ref} langs={langs} />
-              <View style={styles.links}>
-                {page ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    hitSlop={6}
-                    onPress={() => router.push(`/read?page=${page}&from=subjects`)}
-                    style={styles.open}>
-                    <Ionicons name="book-outline" size={16} color={t.leaf} />
-                    <Text style={[styles.openText, { color: t.leaf }]}>{tr('fav.open')}</Text>
-                  </Pressable>
-                ) : null}
-                <TafsirLink ayah={ref} />
-              </View>
-              <ReadTick
-                done={done?.has(numbers[index]) ?? false}
-                onPress={() => {
-                  const next = toggle(numbers[index]);
-                  if (next === null) hapticSelect();
-                  else {
-                    void hapticSaved();
-                    goTo(next);
-                  }
-                }}
-              />
-            </Card>
+            </ReadCard>
           );
         }}
       />

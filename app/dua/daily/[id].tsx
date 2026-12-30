@@ -13,7 +13,7 @@ import { Text } from '@/ui/AppText';
 import { AyahPopup } from '@/ui/AyahPopup';
 import { ArabicBlock, pick, SourceLine } from '@/ui/dua';
 import { Body, Button, Card, SectionHeader } from '@/ui/kit';
-import { ReadProgress, ReadTick, useReadThrough } from '@/ui/readThrough';
+import { ReadCard, ReadProgress, useReadThrough } from '@/ui/readThrough';
 import { Screen } from '@/ui/Screen';
 
 /**
@@ -28,7 +28,7 @@ export default function DailySectionScreen() {
   const lang = useLang();
   const [popAyah, setPopAyah] = useState<AyahRef | null>(null);
   const total = sec?.items.length ?? 0;
-  const { done, meta, toggle, reset } = useReadThrough(dailyReadKey(id), total);
+  const { done, meta, upcoming, toggle, reset } = useReadThrough(dailyReadKey(id), total);
   const scroll = useRef<Animated.ScrollView>(null);
   const cardY = useRef<Record<number, number>>({});
   const listY = useRef(0);
@@ -69,6 +69,7 @@ export default function DailySectionScreen() {
               d={d}
               onAyah={setPopAyah}
               done={done?.has(i + 1) ?? false}
+              next={upcoming === i + 1}
               onRead={() => {
                 const next = toggle(i + 1);
                 if (next === null) hapticSelect();
@@ -130,11 +131,13 @@ function DuaCard({
   d,
   onAyah,
   done,
+  next,
   onRead,
 }: {
   d: DailyDua;
   onAyah: (a: AyahRef) => void;
   done: boolean;
+  next: boolean;
   onRead: () => void;
 }) {
   const t = useTheme();
@@ -144,7 +147,12 @@ function DuaCard({
   const meaning = meaningOf(d, lang);
   const why = virtueOf(d, lang);
   return (
-    <Card style={styles.card}>
+    <ReadCard
+      done={done}
+      next={next}
+      label={pick(d.t, lang)}
+      onPress={onRead}
+      foot={<SourceLine src={d.src} onAyah={onAyah} style={[styles.small, { color: t.textDim }, dir]} />}>
       <View style={styles.head}>
         <Text style={[styles.title, { color: t.text }, dir]}>{pick(d.t, lang)}</Text>
         <View style={[styles.pill, { borderColor: t.line }]}>
@@ -160,9 +168,7 @@ function DuaCard({
           {why}
         </Text>
       ) : null}
-      <SourceLine src={d.src} onAyah={onAyah} style={[styles.small, { color: t.textDim }, dir]} />
-      <ReadTick done={done} onPress={onRead} />
-    </Card>
+    </ReadCard>
   );
 }
 

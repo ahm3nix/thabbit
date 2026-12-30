@@ -57,6 +57,8 @@ const BOOKS: [string, DbBookId][] = (
  */
 const PINNED: Record<string, string> = {
   'tirmidhi 3604': '3604.02',
+  // "Subḥān Allāh wa biḥamdih, astaghfirullāh wa atūbu ilayh" is the fourth narration of 484.
+  'muslim 484': '1088',
 };
 
 /**

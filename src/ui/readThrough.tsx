@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { getSetting, putSetting } from '@/db/settings';
@@ -86,10 +86,16 @@ export function useReadThrough(key: string, total: number, onSave?: (done: numbe
     },
     [commit, total],
   );
+  /** The first one not read yet. */
+  const upcoming = useMemo(() => {
+    if (!done) return undefined;
+    for (let i = 1; i <= total; i++) if (!done.has(i)) return i;
+    return undefined;
+  }, [done, total]);
   const reset = useCallback(() => commit(new Set()), [commit]);
   const all = useCallback(() => commit(new Set(Array.from({ length: total }, (_, i) => i + 1))), [commit, total]);
 
-  return { done, meta, toggle, reset, all };
+  return { done, meta, upcoming, toggle, reset, all };
 }
 
 /** How far through, when it was last read, and where it stopped. */
@@ -117,25 +123,53 @@ export function ReadProgress({ done, total, meta, item }: { done: number; total:
   );
 }
 
-/** The tick under an item: tapped to mark it read, tapped again to take it back. */
-export function ReadTick({ done, onPress }: { done: boolean; onPress: () => void }) {
+/**
+ * An item read by tapping it, as the ruqyah and the 99 Names are (his ask,
+ * 2026-12-30; before it, a small circle under the text had to be hit). What
+ * opens something else goes in `foot`, outside the tap, as on a ruqyah routine.
+ */
+export function ReadCard({
+  done,
+  next,
+  label,
+  onPress,
+  children,
+  foot,
+}: {
+  done: boolean;
+  /** The one to read now: edged in gold. */
+  next: boolean;
+  /** What a screen reader calls it. */
+  label: string;
+  onPress: () => void;
+  children: ReactNode;
+  foot?: ReactNode;
+}) {
   const t = useTheme();
   const tr = useT();
   return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: done }}
-      accessibilityLabel={tr('lib.markRead')}
-      hitSlop={8}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.tick,
-        { borderColor: done ? t.leaf : t.line, backgroundColor: done ? `${t.leaf}24` : 'transparent' },
-        pressed && styles.pressed,
+    <View
+      style={[
+        styles.card,
+        panel(t),
+        {
+          boxShadow: t.shadow,
+          borderColor: done ? t.leaf : next ? t.gold : t.line,
+          borderWidth: next ? 2 : StyleSheet.hairlineWidth,
+        },
       ]}>
-      <Ionicons name={done ? 'checkmark-circle' : 'ellipse-outline'} size={17} color={done ? t.leaf : t.textDim} />
-      <Text style={[styles.tickText, { color: done ? t.leaf : t.textDim }]}>{tr(done ? 'lib.read' : 'lib.markRead')}</Text>
-    </Pressable>
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: done }}
+        accessibilityLabel={label}
+        accessibilityHint={tr('lib.markRead')}
+        onPress={onPress}
+        style={({ pressed }) => [styles.tap, foot ? styles.tapOverFoot : null, pressed && styles.pressed]}>
+        {children}
+        {done ? <Text style={[styles.check, { color: t.leaf }]}>{`✓ ${tr('lib.read')}`}</Text> : null}
+      </Pressable>
+      {foot ? <View style={styles.cardFoot}>{foot}</View> : null}
+    </View>
   );
 }
 
@@ -195,17 +229,11 @@ const styles = StyleSheet.create({
   small: { fontSize: font.sm },
   tally: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   mono: { fontFamily: fonts.mono, fontSize: font.sm },
-  tick: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.xs,
-    borderWidth: 1,
-    borderRadius: radius.pill,
-    paddingVertical: 5,
-    paddingHorizontal: space.md,
-  },
-  tickText: { fontSize: font.sm, fontWeight: '600' },
+  card: { borderRadius: radius.xl, overflow: 'hidden' },
+  tap: { padding: space.lg, gap: space.sm },
+  tapOverFoot: { paddingBottom: space.sm },
+  cardFoot: { paddingHorizontal: space.lg, paddingBottom: space.lg },
+  check: { fontSize: font.xs, fontWeight: '800' },
   last: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderWidth: 1, borderRadius: radius.md, padding: space.md },
   lastName: { fontSize: font.sm, fontWeight: '700' },
   ask: { fontSize: font.md, lineHeight: Math.round(font.md * 1.5) },

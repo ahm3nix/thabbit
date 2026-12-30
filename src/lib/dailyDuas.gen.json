@@ -157,6 +157,223 @@
    ]
   },
   {
+   "id": "makingDua",
+   "t": {
+    "en": "How to make du'a",
+    "ar": "كيف تدعو الله",
+    "ur": "دعا کیسے مانگیں"
+   },
+   "guide": [
+    {
+     "t": {
+      "en": "If you can, make wudu, face the qibla and raise your hands.",
+      "ar": "إن تيسّر لك فتوضأ، واستقبل القبلة، وارفع يديك.",
+      "ur": "ہو سکے تو وضو کریں، قبلہ رخ ہوں اور ہاتھ اٹھائیں۔"
+     },
+     "src": "Bukhārī 6383 · Muslim 1763 · Abū Dāwūd 1488"
+    },
+    {
+     "t": {
+      "en": "Begin by praising Allah (the first two below).",
+      "ar": "ابدأ بحمد الله والثناء عليه (الأول والثاني أدناه).",
+      "ur": "اللہ کی حمد و ثنا سے شروع کریں (نیچے پہلی دو)۔"
+     },
+     "src": "Abū Dāwūd 1481"
+    },
+    {
+     "t": {
+      "en": "Then send blessings on the Prophet ﷺ (below).",
+      "ar": "ثم صلِّ على النبي ﷺ (أدناه).",
+      "ur": "پھر نبی ﷺ پر درود بھیجیں (نیچے)۔"
+     },
+     "src": "Abū Dāwūd 1481 · Bukhārī 3370"
+    },
+    {
+     "t": {
+      "en": "Call on Allah by His Greatest Name, say the du'a of Yūnus, and ask forgiveness (below).",
+      "ar": "ادعُ الله باسمه الأعظم، وقل دعاء يونس عليه السلام، واستغفر (أدناه).",
+      "ur": "اللہ کو اس کے اسمِ اعظم سے پکاریں، یونس علیہ السلام کی دعا پڑھیں اور استغفار کریں (نیچے)۔"
+     },
+     "src": "Tirmidhī 3475 · Tirmidhī 3505 · Muslim 484"
+    },
+    {
+     "t": {
+      "en": "Now ask for what you need. Ask firmly, not «if You wish», sure of being answered, and ask three times.",
+      "ar": "ثم اسأل حاجتك. اعزم في المسألة ولا تقل «إن شئت»، وأنت موقن بالإجابة، وكرّرها ثلاثًا.",
+      "ur": "اب اپنی حاجت مانگیں۔ پختگی سے مانگیں، «اگر تو چاہے» نہ کہیں، قبولیت کا یقین رکھیں، اور تین بار مانگیں۔"
+     },
+     "src": "Bukhārī 6339 · Tirmidhī 3479 · Muslim 1794"
+    },
+    {
+     "t": {
+      "en": "You may close with blessings on the Prophet ﷺ again, praise of Allah (the last one below) and āmīn. This is a custom of the scholars, not a fixed form from a sound hadith; the hadith on ending with āmīn is weak.",
+      "ar": "ولك أن تختم بالصلاة على النبي ﷺ مرة أخرى، وحمد الله (الأخير أدناه)، وآمين. وهذا مما جرى عليه أهل العلم، وليس صيغة ثابتة في حديث صحيح؛ والحديث في الختم بآمين ضعيف.",
+      "ur": "آخر میں دوبارہ درود، اللہ کی حمد (نیچے آخری) اور آمین کہہ سکتے ہیں۔ یہ اہلِ علم کا معمول ہے، کسی صحیح حدیث کا مقرر طریقہ نہیں؛ آمین پر ختم کرنے والی حدیث ضعیف ہے۔"
+     },
+     "src": "Abū Dāwūd 938"
+    },
+    {
+     "t": {
+      "en": "Do not say «I asked and was not answered», do not ask for a sin or for cutting family ties, and keep your food and clothing halal.",
+      "ar": "لا تقل «دعوت فلم يُستجب لي»، ولا تدعُ بإثم ولا قطيعة رحم، وليكن طعامك ولباسك حلالًا.",
+      "ur": "یہ نہ کہیں کہ «میں نے دعا کی اور قبول نہ ہوئی»، گناہ یا رشتہ توڑنے کی دعا نہ کریں، اور کھانا اور لباس حلال رکھیں۔"
+     },
+     "src": "Bukhārī 6340 · Tirmidhī 3573 · Muslim 1015"
+    },
+    {
+     "t": {
+      "en": "Good times for it: the last third of the night, in sajdah, and between the adhan and the iqamah.",
+      "ar": "من أوقاته الفاضلة: ثلث الليل الآخر، وفي السجود، وبين الأذان والإقامة.",
+      "ur": "اس کے اچھے اوقات: رات کا آخری تہائی حصہ، سجدے میں، اور اذان و اقامت کے درمیان۔"
+     },
+     "src": "Bukhārī 1145 · Muslim 482 · Abū Dāwūd 521"
+    }
+   ],
+   "items": [
+    {
+     "id": "duaPraise",
+     "t": {
+      "en": "Praise Allah",
+      "ar": "حمد الله",
+      "ur": "اللہ کی حمد"
+     },
+     "n": 1,
+     "book": "quran",
+     "num": "1:1",
+     "src": "Qur'an 1:1–4",
+     "ar": "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ ﴿١﴾ ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ ﴿٢﴾ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ ﴿٣﴾ مَـٰلِكِ يَوْمِ ٱلدِّينِ ﴿٤﴾",
+     "en": "(1) In the name of Allah, the Entirely Merciful, the Especially Merciful. (2) [All] praise is [due] to Allah, Lord of the worlds - (3) The Entirely Merciful, the Especially Merciful, (4) Sovereign of the Day of Recompense.",
+     "ur": "(1) شروع الله کا نام لے کر جو بڑا مہربان نہایت رحم والا ہے (2) سب طرح کی تعریف خدا ہی کو (سزاوار) ہے جو تمام مخلوقات کا پروردگار ہے (3) بڑا مہربان نہایت رحم والا (4) انصاف کے دن کا حاکم"
+    },
+    {
+     "id": "duaTahlil",
+     "t": {
+      "en": "None but Allah",
+      "ar": "التهليل",
+      "ur": "کلمۂ توحید"
+     },
+     "n": 1,
+     "book": "tirmidhi",
+     "num": "3585",
+     "ar": "لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+     "src": "Tirmidhī 3585 (ḥasan)",
+     "en": "“There is no god but Allah alone, with no partner. His is the dominion and His is the praise, and He has power over all things.”",
+     "ur": "”اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے، اس کا کوئی شریک نہیں۔ اسی کی بادشاہی ہے اور اسی کے لیے تعریف ہے، اور وہ ہر چیز پر قادر ہے۔“",
+     "virEn": "The Prophet ﷺ called these the best words that he and the prophets before him had said.",
+     "virUr": "نبی ﷺ نے فرمایا کہ یہ سب سے بہتر کلمات ہیں جو آپ نے اور آپ سے پہلے انبیاء نے کہے۔",
+     "own": [
+      "en",
+      "ur",
+      "virEn",
+      "virUr"
+     ]
+    },
+    {
+     "id": "duaDurood",
+     "t": {
+      "en": "Blessings on the Prophet ﷺ",
+      "ar": "الصلاة على النبي ﷺ",
+      "ur": "نبی ﷺ پر درود"
+     },
+     "n": 1,
+     "book": "bukhari",
+     "num": "3370",
+     "ar": "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ، وَعَلَى آلِ مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ، اللَّهُمَّ بَارِكْ عَلَى مُحَمَّدٍ، وَعَلَى آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ، وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ",
+     "src": "Bukhārī 3370",
+     "en": "“O Allah, send Your mercy on Muhammad and on the family of Muhammad, as You sent Your mercy on Ibrahim and on the family of Ibrahim; You are Praiseworthy, Glorious. O Allah, bless Muhammad and the family of Muhammad, as You blessed Ibrahim and the family of Ibrahim; You are Praiseworthy, Glorious.”",
+     "ur": "”اے اللہ! محمد اور آلِ محمد پر رحمت نازل فرما جیسے تو نے ابراہیم اور آلِ ابراہیم پر رحمت نازل فرمائی، بے شک تو تعریف والا، بزرگی والا ہے۔ اے اللہ! محمد اور آلِ محمد پر برکت نازل فرما جیسے تو نے ابراہیم اور آلِ ابراہیم پر برکت نازل فرمائی، بے شک تو تعریف والا، بزرگی والا ہے۔“",
+     "own": [
+      "en",
+      "ur"
+     ]
+    },
+    {
+     "id": "duaGreatestName",
+     "t": {
+      "en": "By His Greatest Name",
+      "ar": "باسم الله الأعظم",
+      "ur": "اسمِ اعظم کے ساتھ"
+     },
+     "n": 1,
+     "book": "tirmidhi",
+     "num": "3475",
+     "ar": "اللَّهُمَّ إِنِّي أَسْأَلُكَ بِأَنِّي أَشْهَدُ أَنَّكَ أَنْتَ اللَّهُ لاَ إِلَهَ إِلاَّ أَنْتَ الأَحَدُ الصَّمَدُ الَّذِي لَمْ يَلِدْ وَلَمْ يُولَدْ وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ",
+     "src": "Tirmidhī 3475 (ṣaḥīḥ) · Abū Dāwūd 1493",
+     "en": "“O Allah, I ask You by my bearing witness that You are Allah; there is no god but You, the One, the Eternal Refuge, who has not begotten and was not begotten, and to whom none is equal.”",
+     "ur": "”اے اللہ! میں تجھ سے اس وسیلے سے مانگتا ہوں کہ میں گواہی دیتا ہوں کہ تو ہی اللہ ہے، تیرے سوا کوئی معبود نہیں، تو اکیلا ہے، بے نیاز ہے، جس نے نہ کسی کو جنا اور نہ وہ جنا گیا، اور نہ کوئی اس کا ہمسر ہے۔“",
+     "virEn": "The Prophet ﷺ heard a man say this and said that he had asked Allah by His Greatest Name: called on by it He answers, and asked by it He gives.",
+     "virUr": "نبی ﷺ نے ایک شخص کو یہ کہتے سنا تو فرمایا کہ اس نے اللہ سے اس کے اسمِ اعظم کے ساتھ مانگا ہے: اس کے ساتھ پکارا جائے تو وہ قبول کرتا ہے، اور مانگا جائے تو عطا کرتا ہے۔",
+     "own": [
+      "en",
+      "ur",
+      "virEn",
+      "virUr"
+     ]
+    },
+    {
+     "id": "duaYunus",
+     "t": {
+      "en": "The du'a of Yūnus",
+      "ar": "دعاء يونس عليه السلام",
+      "ur": "یونس علیہ السلام کی دعا"
+     },
+     "n": 1,
+     "book": "tirmidhi",
+     "num": "3505",
+     "ar": "لاَ إِلَهَ إِلاَّ أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ",
+     "src": "Tirmidhī 3505 (ṣaḥīḥ) · Qur'an 21:87",
+     "en": "“There is no god but You. Glory be to You; I was among the wrongdoers.”",
+     "ur": "”تیرے سوا کوئی معبود نہیں، تو پاک ہے، بے شک میں ہی ظالموں میں سے تھا۔“",
+     "virEn": "The Prophet ﷺ said that no Muslim ever calls on Allah with it for anything without Allah answering him.",
+     "virUr": "نبی ﷺ نے فرمایا کہ جو مسلمان بھی کسی چیز کے لیے اس کے ساتھ دعا کرے، اللہ اس کی دعا قبول فرماتا ہے۔",
+     "own": [
+      "en",
+      "ur",
+      "virEn",
+      "virUr"
+     ]
+    },
+    {
+     "id": "duaIstighfar",
+     "t": {
+      "en": "Ask forgiveness, then ask for your needs",
+      "ar": "الاستغفار، ثم سل حاجتك",
+      "ur": "استغفار، پھر اپنی حاجت مانگیں"
+     },
+     "n": 1,
+     "book": "muslim",
+     "num": "1088",
+     "ar": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ",
+     "src": "Muslim 484",
+     "en": "“Glory be to Allah, and praise be to Him. I ask Allah's forgiveness and I turn to Him in repentance.”",
+     "ur": "”اللہ پاک ہے اپنی حمد کے ساتھ۔ میں اللہ سے بخشش مانگتا ہوں اور اس کی طرف توبہ کرتا ہوں۔“",
+     "virEn": "ʿĀʾishah said that the Prophet ﷺ used to say this often.",
+     "virUr": "عائشہ رضی اللہ عنہا فرماتی ہیں کہ رسول اللہ ﷺ یہ کثرت سے کہا کرتے تھے۔",
+     "own": [
+      "en",
+      "ur",
+      "virEn",
+      "virUr"
+     ]
+    },
+    {
+     "id": "duaClose",
+     "t": {
+      "en": "Closing, after your needs",
+      "ar": "الختام بعد سؤال الحاجة",
+      "ur": "حاجت مانگنے کے بعد اختتام"
+     },
+     "n": 1,
+     "book": "quran",
+     "num": "37:180",
+     "src": "Qur'an 37:180–182",
+     "ar": "سُبْحَـٰنَ رَبِّكَ رَبِّ ٱلْعِزَّةِ عَمَّا يَصِفُونَ ﴿١٨٠﴾ وَسَلَـٰمٌ عَلَى ٱلْمُرْسَلِينَ ﴿١٨١﴾ وَٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ ﴿١٨٢﴾",
+     "en": "(180) Exalted is your Lord, the Lord of might, above what they describe. (181) And peace upon the messengers. (182) And praise to Allah, Lord of the worlds.",
+     "ur": "(180) یہ جو کچھ بیان کرتے ہیں تمہارا پروردگار جو صاحب عزت ہے اس سے (پاک ہے) (181) اور پیغمبروں پر سلام (182) اور سب طرح کی تعریف خدائے رب العالمین کو (سزاوار) ہے"
+    }
+   ]
+  },
+  {
    "id": "sleep",
    "t": {
     "en": "Sleeping and waking",

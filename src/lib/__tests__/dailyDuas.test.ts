@@ -22,6 +22,15 @@ describe('daily duas', () => {
     expect(DAILY_SECTIONS[1].id).toBe('toilet');
   });
 
+  it("teaches how to make du'a: praise, then blessings, then the asking (Abū Dāwūd 1481)", () => {
+    const sec = DAILY_SECTIONS.find((s) => s.id === 'makingDua')!;
+    expect(sec.items.map((i) => i.id)).toEqual([
+      'duaPraise', 'duaTahlil', 'duaDurood', 'duaGreatestName', 'duaYunus', 'duaIstighfar', 'duaClose',
+    ]);
+    expect(sec.guide?.length).toBeGreaterThan(5);
+    for (const d of sec.items) for (const lang of ['en', 'ur'] as const) expect(meaningOf(d, lang)).toBeTruthy();
+  });
+
   it("has Hasbunallah under Worry and distress, with a meaning in both editions (his ask, 2026-12-26)", () => {
     const d = DAILY_SECTIONS.find((s) => s.id === 'worry')!.items.find((i) => i.id === 'hasbunallah')!;
     expect(d.ar.normalize('NFC')).toBe('حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ'.normalize('NFC'));
