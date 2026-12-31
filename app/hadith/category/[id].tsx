@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import {
@@ -64,6 +64,8 @@ export default function HadithCategoryEditor() {
   const router = useRouter();
 
   const [loaded, setLoaded] = useState(isNew);
+  /** A second tap on Save would add the category twice. */
+  const saving = useRef(false);
   const [name, setName] = useState('');
   const [goal, setGoal] = useState(0);
   const [drafts, setDrafts] = useState<Draft[]>([]);
@@ -110,8 +112,14 @@ export default function HadithCategoryEditor() {
   };
 
   async function save() {
-    if (!canSave) return;
-    await saveHadithCategory(catId, { name: trimmed, dailyGoal: goal, spans });
+    if (!canSave || saving.current) return;
+    saving.current = true;
+    try {
+      await saveHadithCategory(catId, { name: trimmed, dailyGoal: goal, spans });
+    } catch (e) {
+      saving.current = false;
+      throw e;
+    }
     void hapticSaved();
     router.back();
   }

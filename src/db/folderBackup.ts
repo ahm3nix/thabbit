@@ -2,6 +2,7 @@ import { Directory, File } from 'expo-file-system';
 
 import { BACKUP_MIME, serializeBackup } from '@/lib/backupFormat';
 import { type DayStr } from '@/lib/dates';
+import { oneAtATime } from '@/lib/oneAtATime';
 
 import { buildBackup, isPickerCancelled } from './backup';
 import { getAllSettings, putSetting } from './settings';
@@ -75,7 +76,16 @@ export async function forgetBackupFolder(): Promise<void> {
  * Today's copy into the chosen folder, if there is a folder and today's copy is
  * not there yet. Never throws: it runs at launch.
  */
-export async function runFolderBackup(today: DayStr): Promise<'none' | 'written' | 'already' | 'failed'> {
+export function runFolderBackup(today: DayStr): Promise<FolderBackupResult> {
+  return queue(() => copyToFolder(today));
+}
+
+type FolderBackupResult = 'none' | 'written' | 'already' | 'failed';
+
+/** In turn: starting and returning to the app can both ask, and each would write a file for the day. */
+const queue = oneAtATime();
+
+async function copyToFolder(today: DayStr): Promise<FolderBackupResult> {
   const s = await getAllSettings();
   const uri = s.get(BACKUP_FOLDER_URI_KEY);
   if (!uri) return 'none';
@@ -85,9 +95,15 @@ export async function runFolderBackup(today: DayStr): Promise<'none' | 'written'
     // Android may add to a name it is given, so "already there" is any file for
     // today, not only the exact name — else a second launch would write "(1)".
     if (!names.some((n) => dayOfFolderFile(n) === today)) {
-      const backup = await buildBackup();
+      const text = serializeBackup(await buildBackup());
       const file = dir.createFile(folderFileName(today), BACKUP_MIME);
-      file.write(serializeBackup(backup));
+      try {
+        file.write(text);
+      } catch (e) {
+        // Left behind, a cut-off file would pass for today's copy on the next run.
+        file.delete();
+        throw e;
+      }
     } else if (s.get(BACKUP_FOLDER_LAST_KEY) === today) {
       return 'already';
     }

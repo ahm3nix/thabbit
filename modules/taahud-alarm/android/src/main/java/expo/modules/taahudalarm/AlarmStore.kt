@@ -67,21 +67,29 @@ object AlarmStore {
     }
   }
 
-  fun save(context: Context, entries: List<AlarmEntry>) {
+  private fun save(context: Context, entries: List<AlarmEntry>) {
     val arr = JSONArray()
     entries.forEach { arr.put(it.json) }
     prefs(context).edit().putString(ENTRIES, arr.toString()).apply()
   }
 
+  /**
+   * The only way to change the list: read, change and write as one step. The
+   * app plans on its own thread while a ring, a snooze or a reboot writes from
+   * the main one, and either used to be able to undo the other.
+   */
+  @Synchronized
+  fun update(context: Context, change: (List<AlarmEntry>) -> List<AlarmEntry>) = save(context, change(entries(context)))
+
   fun find(context: Context, id: String): AlarmEntry? = entries(context).firstOrNull { it.id == id }
 
   /** Adds or replaces one entry — a snooze, a check, a test. */
   fun put(context: Context, entry: AlarmEntry) {
-    save(context, entries(context).filter { it.id != entry.id } + entry)
+    update(context) { all -> all.filter { it.id != entry.id } + entry }
   }
 
   fun remove(context: Context, id: String) {
-    save(context, entries(context).filter { it.id != id })
+    update(context) { all -> all.filter { it.id != id } }
   }
 
   /** What rang and when, newest first — for the Diagnostics screen. */

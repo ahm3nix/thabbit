@@ -51,7 +51,73 @@ export type Snapshot = {
   day: DayStr;
   /** Bytes, or null when the file cannot be measured. */
   size: number | null;
+  /** Made just before a restore replaced everything — see {@link saveBeforeRestore}. */
+  beforeRestore?: boolean;
 };
+
+/** Copies made just before a restore: `taahud-before-restore-2026-12-31-142530.taahud`. */
+const BEFORE_PREFIX = 'taahud-before-restore-';
+/** How many of those to keep: enough that restoring twice in a row can still be undone. */
+export const KEEP_BEFORE_RESTORE = 3;
+
+function beforeRestoreName(now: Date): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  const day = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+  return `${BEFORE_PREFIX}${day}-${two(now.getHours())}${two(now.getMinutes())}${two(now.getSeconds())}${SUFFIX}`;
+}
+
+/** The day out of such a name, or null for any other file. */
+export function dayOfBeforeRestore(name: string): DayStr | null {
+  const m = /^taahud-before-restore-(\d{4}-\d{2}-\d{2})-\d{6}\.taahud$/.exec(name);
+  return m ? (m[1] as DayStr) : null;
+}
+
+/** Those copies, newest first. */
+export function listBeforeRestore(): Snapshot[] {
+  const dir = folder();
+  if (!dir.exists) return [];
+  const out: Snapshot[] = [];
+  for (const entry of dir.list()) {
+    if (!(entry instanceof File)) continue;
+    const day = dayOfBeforeRestore(entry.name);
+    if (day) out.push({ name: entry.name, day, size: entry.size, beforeRestore: true });
+  }
+  return out.sort((a, b) => (a.name < b.name ? 1 : -1));
+}
+
+/**
+ * Keeps what is in the app now, just before a restore replaces it. The day's
+ * automatic copy was made at its first launch and misses everything since, and
+ * may be switched off altogether; this one is made either way.
+ *
+ * False when it could not be written, so the caller can ask before going on.
+ */
+export async function saveBeforeRestore(now = new Date()): Promise<boolean> {
+  let file: File | null = null;
+  try {
+    const dir = folder();
+    if (!dir.exists) dir.create({ intermediates: true });
+    const text = serializeBackup(await buildBackup());
+    file = new File(dir, beforeRestoreName(now));
+    if (file.exists) file.delete();
+    file.create();
+    file.write(text);
+  } catch {
+    try {
+      // Half a copy would be offered as a whole one.
+      if (file?.exists) file.delete();
+    } catch {
+      // Nothing more to try.
+    }
+    return false;
+  }
+  try {
+    for (const old of listBeforeRestore().slice(KEEP_BEFORE_RESTORE)) deleteSnapshot(old.name);
+  } catch {
+    // One copy too many is no reason to stop the restore.
+  }
+  return true;
+}
 
 function folder(): Directory {
   return new Directory(Paths.document, FOLDER);
@@ -121,9 +187,15 @@ export async function runAutoBackup(
 
     // Built before the file is created, so a failure half-way through leaves no
     // truncated snapshot sitting where a good one should be.
-    const backup = await buildBackup();
+    const text = serializeBackup(await buildBackup());
     file.create();
-    file.write(serializeBackup(backup));
+    try {
+      file.write(text);
+    } catch (e) {
+      // A full disk: a cut-off file would pass for today's copy on the next run.
+      file.delete();
+      throw e;
+    }
 
     prune();
     return { result: 'written', name };

@@ -853,7 +853,7 @@ export default function ReadScreen() {
     const done = roundDone;
     if (!done) return;
     setRoundDone(null);
-    const round = await startNextRound(done.categoryId);
+    const round = await startNextRound(done.categoryId, done.round);
     undone.current.clear();
     handled.current.clear();
     dwell.current = null;

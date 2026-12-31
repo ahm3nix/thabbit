@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/ui/AppText';
-import { KEEP, listSnapshots, readSnapshot, type Snapshot } from '@/db/autoBackup';
+import { KEEP, listBeforeRestore, listSnapshots, readSnapshot, saveBeforeRestore, type Snapshot } from '@/db/autoBackup';
 import { exportBackup, importBackup, readBackupFile, saveBackupToFolder } from '@/db/backup';
 import {
   BACKUP_FOLDER_LAST_KEY,
@@ -52,7 +52,7 @@ export default function BackupSettings() {
    */
   const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
   const refreshSnapshots = useCallback(() => {
-    setSnapshots(autoBackup ? listSnapshots() : []);
+    setSnapshots([...listBeforeRestore(), ...(autoBackup ? listSnapshots() : [])]);
   }, [autoBackup]);
   useEffect(refreshSnapshots, [refreshSnapshots]);
 
@@ -78,6 +78,28 @@ export default function BackupSettings() {
       day: 'numeric',
       month: 'short',
     });
+  }
+
+  /**
+   * The restore, after a copy of what it replaces. Null when that copy could
+   * not be written and the user chose not to go on without it.
+   */
+  async function replaceWith(text: string): Promise<Awaited<ReturnType<typeof importBackup>> | null> {
+    if (!(await saveBeforeRestore())) {
+      const goOn = await new Promise<boolean>((resolve) =>
+        Alert.alert(
+          tr('backup.noCopyTitle'),
+          tr('backup.noCopyBody'),
+          [
+            { text: tr('common.cancel'), style: 'cancel', onPress: () => resolve(false) },
+            { text: tr('backup.replace'), style: 'destructive', onPress: () => resolve(true) },
+          ],
+          { cancelable: true, onDismiss: () => resolve(false) },
+        ),
+      );
+      if (!goOn) return null;
+    }
+    return importBackup(text);
   }
 
   /**
@@ -119,8 +141,9 @@ export default function BackupSettings() {
           style: 'destructive',
           onPress: async () => {
             setBusy(true);
-            const result = await importBackup(text);
+            const result = await replaceWith(text);
             setBusy(false);
+            if (!result) return;
             if (result.ok) {
               await syncRemindersFromDb();
               await hapticSaved();
@@ -261,8 +284,9 @@ export default function BackupSettings() {
           style: 'destructive',
           onPress: async () => {
             setBusy(true);
-            const result = await importBackup(text);
+            const result = await replaceWith(text);
             setBusy(false);
+            if (!result) return;
             if (result.ok) {
               // The restored categories are a different set with different
               // names and times, and the scheduled reminders still belong to
@@ -271,6 +295,7 @@ export default function BackupSettings() {
               await syncRemindersFromDb();
               await hapticSaved();
               setStatus({ tone: 'ok', text: tr('backup.restoredOk') });
+              refreshSnapshots();
             } else {
               await hapticRejected();
               setStatus({ tone: 'bad', text: result.error });
@@ -306,7 +331,7 @@ export default function BackupSettings() {
         <Body dim>
           {autoBackup ? tr('backup.autoOn', { count: KEEP }) : tr('backup.autoOff')}
         </Body>
-        {autoBackup ? (
+        {autoBackup || snapshots.length ? (
           snapshots.length ? (
             <View style={styles.snapshots}>
               {snapshots.map((s) => (
@@ -315,7 +340,7 @@ export default function BackupSettings() {
                   style={[styles.snapshot, { borderColor: t.line, backgroundColor: t.surfaceAlt }]}>
                   <View style={styles.snapshotText}>
                     <Text style={[styles.snapshotDay, { color: t.text }]}>
-                      {whenTaken(s.day)}
+                      {s.beforeRestore ? tr('backup.beforeRestore', { date: whenTaken(s.day) }) : whenTaken(s.day)}
                     </Text>
                     {s.size !== null ? (
                       <Text style={[styles.snapshotSize, { color: t.textDim }]}>

@@ -20,7 +20,8 @@
   -->
   <application>
     <receiver android:name="expo.modules.taahudalarm.AlarmReceiver" android:exported="false" android:directBootAware="true" />
-    <receiver android:name="expo.modules.taahudalarm.BootReceiver" android:exported="true" android:directBootAware="true">
+    <!-- Not exported: the system still reaches it, and no other app can set it off. -->
+    <receiver android:name="expo.modules.taahudalarm.BootReceiver" android:exported="false" android:directBootAware="true">
       <intent-filter>
         <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
         <action android:name="android.intent.action.BOOT_COMPLETED" />

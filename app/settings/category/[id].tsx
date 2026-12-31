@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import {
@@ -180,6 +180,8 @@ export default function CategoryEditor() {
       : NEW_DRAFT,
   );
   const [loaded, setLoaded] = useState(isNew);
+  /** The screen stays up while reminders are set, and a second tap on Save would add the category twice. */
+  const saving = useRef(false);
   const [reviewCount, setReviewCount] = useState(0);
   const [picking, setPicking] = useState<'from' | 'to' | null>(null);
   /** Which reminder time has its clock open — one at a time, or the card is all steppers. */
@@ -378,7 +380,8 @@ export default function CategoryEditor() {
   const discardBuilder = () => setDraft((d) => ({ ...d, ...EMPTY_BUILDER, editing: null }));
 
   async function save() {
-    if (!canSave) return;
+    if (!canSave || saving.current) return;
+    saving.current = true;
     const values = {
       name: trimmedName,
       color: draft.color,
@@ -387,11 +390,16 @@ export default function CategoryEditor() {
       remindAt: draft.remindAt,
       days: formatDays(draft.days),
     };
-    const id = categoryId ?? (await createCategory(values));
-    if (categoryId !== null) await updateCategory(categoryId, values);
-    // Written after the category either way, because a new one has no id to
-    // hang them on until it exists.
-    await setCategoryRanges(id, pendingRanges);
+    try {
+      const id = categoryId ?? (await createCategory(values));
+      if (categoryId !== null) await updateCategory(categoryId, values);
+      // Written after the category either way, because a new one has no id to
+      // hang them on until it exists.
+      await setCategoryRanges(id, pendingRanges);
+    } catch (e) {
+      saving.current = false;
+      throw e;
+    }
     // The notification's words — the category's name, its daily amount — are
     // fixed at the moment it is scheduled, so a save is exactly when the
     // schedule has to be brought back into line. Awaited, because leaving the

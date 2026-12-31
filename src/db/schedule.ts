@@ -38,7 +38,7 @@ import { categories, pageState, reviews, VISIONS, type Vision } from './schema';
  * repaint the Wall. A (page, vision) with nothing left loses its row entirely,
  * which is what makes the tile go blank on the Wall.
  */
-async function recomputePages(pages: readonly number[]) {
+export async function recomputePages(pages: readonly number[]) {
   if (!pages.length) return;
 
   for (const vision of VISIONS) {

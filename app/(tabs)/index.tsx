@@ -610,7 +610,7 @@ function CategoryCard({
                   variant="ghost"
                   onPress={() => {
                     void hapticSaved();
-                    void startNextRound(category.id);
+                    void startNextRound(category.id, category.round);
                   }}
                 />
               </View>

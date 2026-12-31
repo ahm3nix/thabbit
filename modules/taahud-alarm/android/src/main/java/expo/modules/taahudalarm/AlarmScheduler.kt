@@ -27,14 +27,16 @@ import androidx.core.content.ContextCompat
 object AlarmScheduler {
   private const val ACTION_FIRE = "expo.modules.taahudalarm.FIRE"
   private const val GRACE_MS = 60_000L
+  /** How long an alarm whose time has passed is still kept, for Android to deliver. */
+  private const val LATE_MS = 10 * 60_000L
 
   /**
    * `cards` says whose list this is: the reminders' or the prayers'. Each
    * replaces only its own, so syncing one never cancels the other.
    */
-  fun setSchedule(context: Context, wanted: List<AlarmEntry>, cards: Boolean = false) {
+  fun setSchedule(context: Context, wanted: List<AlarmEntry>, cards: Boolean = false) = AlarmStore.update(context) { all ->
     val now = System.currentTimeMillis()
-    val (old, others) = AlarmStore.entries(context).partition { isCard(it) == cards }
+    val (old, others) = all.partition { isCard(it) == cards }
     val wantedIds = wanted.map { it.id }.toSet()
     // Natively made entries (a snooze, a check, a test) are not the plan's to cancel.
     val kept = old.filter { it.id !in wantedIds && isOwnEntry(it) && it.at > now - GRACE_MS }
@@ -45,15 +47,24 @@ object AlarmScheduler {
     }
     val future = wanted.filter { it.at > now }
     for (e in future) arm(context, e)
-    AlarmStore.save(context, future + kept + others)
+    val futureIds = future.map { it.id }.toSet()
+    future + kept + old.filter { it !in kept && it.id !in futureIds && isDue(it, now) } + others
   }
 
+  /**
+   * Its time has come and it has not rung: ringing takes an entry out of the
+   * store. Opening the app at that very moment used to drop it, and the
+   * receiver, finding nothing under its id, stayed silent.
+   */
+  private fun isDue(e: AlarmEntry, now: Long) = e.at <= now && e.at > now - LATE_MS
+
   /** After a reboot, a clock change or an update: every future entry again. */
-  fun rearmAll(context: Context) {
+  fun rearmAll(context: Context) = AlarmStore.update(context) { all ->
     val now = System.currentTimeMillis()
-    val live = AlarmStore.entries(context).filter { it.at > now }
+    val live = all.filter { it.at > now }
     live.forEach { arm(context, it) }
-    AlarmStore.save(context, live)
+    // Those just due are kept but not armed again: one missed while the phone was off is not rung late.
+    live + all.filter { isDue(it, now) }
   }
 
   fun arm(context: Context, entry: AlarmEntry) {
@@ -134,6 +145,17 @@ class AlarmReceiver : BroadcastReceiver() {
 /** Alarms do not survive a reboot or a clock change on their own. */
 class BootReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
-    AlarmScheduler.rearmAll(context)
+    if (intent.action in HEARD) AlarmScheduler.rearmAll(context)
+  }
+
+  private companion object {
+    /** The manifest's own list. */
+    val HEARD = setOf(
+      Intent.ACTION_LOCKED_BOOT_COMPLETED,
+      Intent.ACTION_BOOT_COMPLETED,
+      Intent.ACTION_MY_PACKAGE_REPLACED,
+      Intent.ACTION_TIME_CHANGED,
+      Intent.ACTION_TIMEZONE_CHANGED,
+    )
   }
 }

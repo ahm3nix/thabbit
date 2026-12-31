@@ -6,6 +6,7 @@ import migrations from '../../drizzle/migrations';
 import { db } from './client';
 import { isOnboarded, markOnboarded } from './onboarding';
 import { placeFromLines } from './credit';
+import { coarsenSavedPlace } from './prayer';
 import { repairStrandedBookmarks } from './reset';
 import { clearSeededDefaults } from './seed';
 import { snapshotBeforeMigrations } from './snapshot';
@@ -81,6 +82,7 @@ export function useDatabase(): State {
       // A repair, not a requirement: a failure here must not keep the app shut.
       await placeFromLines().catch(() => undefined);
       await repairStrandedBookmarks().catch(() => undefined);
+      await coarsenSavedPlace().catch(() => undefined);
       const onboarded = await isOnboarded();
       if (!cancelled) setState({ done: true, onboarded });
     })().catch((e: unknown) => {

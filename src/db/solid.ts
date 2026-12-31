@@ -4,7 +4,7 @@ import { useEffect, useMemo } from 'react';
 import { parseSolid, serializeSolid, SOLID_KEY, withSolid } from '@/lib/solid';
 import { type Rating } from '@/lib/srs';
 
-import { db } from './client';
+import { db, transaction } from './client';
 import { getSetting, putSetting, useSettings } from './settings';
 import { reviews } from './schema';
 
@@ -15,7 +15,10 @@ import { reviews } from './schema';
 
 /** Sets or clears the mark on one page. */
 export async function setSolid(page: number, on: boolean): Promise<void> {
-  await putSetting(SOLID_KEY, withSolid(await getSetting(SOLID_KEY), page, on));
+  // One set for every page, so read and written as one save: two marks at once must both stay.
+  await transaction(async () => {
+    await putSetting(SOLID_KEY, withSolid(await getSetting(SOLID_KEY), page, on));
+  });
 }
 
 /**

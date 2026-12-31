@@ -9,7 +9,7 @@ import { today } from '@/state/devClock';
 import { db, transaction } from './client';
 import { addLineDay, clearCredits, clearLineDays } from './credit';
 import { queueReminderSync } from './reminders';
-import { recomputePageState } from './schedule';
+import { recomputePages } from './schedule';
 import { categories, lineDays, pageCredit, pageState, reviews, slips } from './schema';
 
 /**
@@ -419,102 +419,7 @@ async function restartEmptiedTargets(categoryIds: readonly number[]) {
 export async function clearLoggedData(
   scope: ClearScope = {},
 ): Promise<{ deleted: number; bookmarks: BookmarkFallout }> {
-  const result = await transaction(async () => {
-    const affected = await pagesInScope(scope);
-    const none: BookmarkFallout = { moved: [], kept: [] };
-
-    /*
-     * Lines read are reading too, and a clear that looked only at `reviews`
-     * found nothing to do for someone who had read nothing *but* lines — the
-     * button did nothing and said so. Their credits are in scope exactly as
-     * their pages would be, and a clear of everything, every round, takes the
-     * days of lines with it.
-     */
-    const credits = (
-      await db
-        .select()
-        .from(pageCredit)
-        .where(
-          and(
-            ...[
-              scope.categoryId == null ? undefined : eq(pageCredit.categoryId, scope.categoryId),
-              scope.pages == null ? undefined : inArray(pageCredit.page, [...scope.pages]),
-            ].filter((c) => c !== undefined),
-          ),
-        )
-    );
-    const wholeClear = scope.pages == null && (scope.rounds ?? 'all') === 'all';
-    const [anyLineDay] = wholeClear
-      ? await db
-          .select({ id: lineDays.categoryId })
-          .from(lineDays)
-          .where(scope.categoryId == null ? undefined : eq(lineDays.categoryId, scope.categoryId))
-          .limit(1)
-      : [];
-    if (!affected.length && !credits.length && !anyLineDay) return { deleted: 0, bookmarks: none };
-
-    // Both collected before the delete, since afterwards they are exactly the
-    // rows that no longer exist.
-    const touched = [...new Set([...(await categoriesInScope(scope)), ...credits.map((c) => c.categoryId)])];
-    /** Pages whose lines put a bookmark mid-page; clearing the lines strands it. */
-    const linePlaces = new Map<number, Set<number>>();
-    for (const c of credits) {
-      const set = linePlaces.get(c.categoryId) ?? new Set<number>();
-      set.add(c.page);
-      linePlaces.set(c.categoryId, set);
-    }
-
-    let deleted = 0;
-    const round = await roundClause(scope);
-    for (const where of scopeBatches(scope, round)) {
-      const before = await db.select({ n: sql<number>`count(*)` }).from(reviews).where(where);
-      await db.delete(reviews).where(where);
-      deleted += before[0]?.n ?? 0;
-    }
-    /*
-     * The lines go before the bookmarks are looked at, so a place that stood on
-     * them is seen for what it now is — a place with nothing read under it.
-     */
-    await clearCredits({
-      categoryId: scope.categoryId ?? undefined,
-      pages: scope.pages ?? undefined,
-    });
-    if (wholeClear) {
-      await clearLineDays({ categoryId: scope.categoryId ?? undefined });
-    } else {
-      // Days of lines are not kept per page, so a narrower clear takes back
-      // what the cleared pages themselves stood at on the day they were last
-      // worked. Lines from earlier days on those pages stay counted as days read.
-      for (const c of credits) if (c.day && c.dayLines > 0) await addLineDay(c.categoryId, c.day as DayStr, -c.dayLines);
-    }
-    /*
-     * Slips go with a clear of every round, scoped as it was. A clear of this
-     * round only leaves them: they say the page is hard, which one round of
-     * reading coming off does not change — and since 2026-10-09 they can be
-     * taken back on their own, from Tracking's Mistakes list.
-     */
-    if ((scope.rounds ?? 'all') === 'all') {
-      const own = scope.categoryId == null ? undefined : eq(slips.categoryId, scope.categoryId);
-      if (scope.pages == null) await (own ? db.delete(slips).where(own) : db.delete(slips));
-      else {
-        for (const batch of chunk([...new Set(scope.pages)])) {
-          await db.delete(slips).where(and(...[own, inArray(slips.page, batch)].filter((c) => c !== undefined)));
-        }
-      }
-    }
-    const bookmarks = await rollBackStrandedBookmarks(touched, linePlaces);
-    await restartEmptiedTargets(touched);
-    if (affected.length) await recomputePageState(affected);
-    /*
-     * Pages part-read went with the reading they belong to, above.
-     *
-     * A credit is lines of a page that is not logged yet — so it survives every
-     * delete of `reviews`. Left behind, a page cleared today would come back
-     * fourteen-fifteenths finished, and the next sitting would log it whole.
-     * Scoped exactly as the clear was.
-     */
-    return { deleted, bookmarks };
-  });
+  const result = await transaction(() => clearWithin(scope));
 
   /*
    * Clearing changes both halves of what a reminder is decided on: how much was
@@ -525,3 +430,100 @@ export async function clearLoggedData(
   return result;
 }
 
+/** The clear itself, for a caller already inside a `transaction` — see `removeCategory`. */
+export async function clearWithin(scope: ClearScope): Promise<{ deleted: number; bookmarks: BookmarkFallout }> {
+  const affected = await pagesInScope(scope);
+  const none: BookmarkFallout = { moved: [], kept: [] };
+
+  /*
+   * Lines read are reading too, and a clear that looked only at `reviews`
+   * found nothing to do for someone who had read nothing *but* lines — the
+   * button did nothing and said so. Their credits are in scope exactly as
+   * their pages would be, and a clear of everything, every round, takes the
+   * days of lines with it.
+   */
+  const credits = (
+    await db
+      .select()
+      .from(pageCredit)
+      .where(
+        and(
+          ...[
+            scope.categoryId == null ? undefined : eq(pageCredit.categoryId, scope.categoryId),
+            scope.pages == null ? undefined : inArray(pageCredit.page, [...scope.pages]),
+          ].filter((c) => c !== undefined),
+        ),
+      )
+  );
+  const wholeClear = scope.pages == null && (scope.rounds ?? 'all') === 'all';
+  const [anyLineDay] = wholeClear
+    ? await db
+        .select({ id: lineDays.categoryId })
+        .from(lineDays)
+        .where(scope.categoryId == null ? undefined : eq(lineDays.categoryId, scope.categoryId))
+        .limit(1)
+    : [];
+  if (!affected.length && !credits.length && !anyLineDay) return { deleted: 0, bookmarks: none };
+
+  // Both collected before the delete, since afterwards they are exactly the
+  // rows that no longer exist.
+  const touched = [...new Set([...(await categoriesInScope(scope)), ...credits.map((c) => c.categoryId)])];
+  /** Pages whose lines put a bookmark mid-page; clearing the lines strands it. */
+  const linePlaces = new Map<number, Set<number>>();
+  for (const c of credits) {
+    const set = linePlaces.get(c.categoryId) ?? new Set<number>();
+    set.add(c.page);
+    linePlaces.set(c.categoryId, set);
+  }
+
+  let deleted = 0;
+  const round = await roundClause(scope);
+  for (const where of scopeBatches(scope, round)) {
+    const before = await db.select({ n: sql<number>`count(*)` }).from(reviews).where(where);
+    await db.delete(reviews).where(where);
+    deleted += before[0]?.n ?? 0;
+  }
+  /*
+   * The lines go before the bookmarks are looked at, so a place that stood on
+   * them is seen for what it now is — a place with nothing read under it.
+   */
+  await clearCredits({
+    categoryId: scope.categoryId ?? undefined,
+    pages: scope.pages ?? undefined,
+  });
+  if (wholeClear) {
+    await clearLineDays({ categoryId: scope.categoryId ?? undefined });
+  } else {
+    // Days of lines are not kept per page, so a narrower clear takes back
+    // what the cleared pages themselves stood at on the day they were last
+    // worked. Lines from earlier days on those pages stay counted as days read.
+    for (const c of credits) if (c.day && c.dayLines > 0) await addLineDay(c.categoryId, c.day as DayStr, -c.dayLines);
+  }
+  /*
+   * Slips go with a clear of every round, scoped as it was. A clear of this
+   * round only leaves them: they say the page is hard, which one round of
+   * reading coming off does not change — and since 2026-10-09 they can be
+   * taken back on their own, from Tracking's Mistakes list.
+   */
+  if ((scope.rounds ?? 'all') === 'all') {
+    const own = scope.categoryId == null ? undefined : eq(slips.categoryId, scope.categoryId);
+    if (scope.pages == null) await (own ? db.delete(slips).where(own) : db.delete(slips));
+    else {
+      for (const batch of chunk([...new Set(scope.pages)])) {
+        await db.delete(slips).where(and(...[own, inArray(slips.page, batch)].filter((c) => c !== undefined)));
+      }
+    }
+  }
+  const bookmarks = await rollBackStrandedBookmarks(touched, linePlaces);
+  await restartEmptiedTargets(touched);
+  if (affected.length) await recomputePages(affected);
+  /*
+   * Pages part-read went with the reading they belong to, above.
+   *
+   * A credit is lines of a page that is not logged yet — so it survives every
+   * delete of `reviews`. Left behind, a page cleared today would come back
+   * fourteen-fifteenths finished, and the next sitting would log it whole.
+   * Scoped exactly as the clear was.
+   */
+  return { deleted, bookmarks };
+}

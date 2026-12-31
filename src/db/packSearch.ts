@@ -3,6 +3,7 @@ import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 
 import type { DbBookId } from '@/lib/hadith';
 import type { HadithPack, PackBook, QuranPack } from '@/lib/langPacks';
+import { oneAtATime } from '@/lib/oneAtATime';
 import { foldFor, isArabicScript, type Family, type QuranField } from '@/lib/search';
 
 import { hadithDb } from './hadithBooks';
@@ -79,6 +80,9 @@ export function forgetQuranPack(id: string): void {
 
 let opening: Promise<SQLiteDatabase> | null = null;
 
+/** Writes to the search database, in turn: two languages at once would share one transaction and spoil each other. */
+const queue = oneAtATime();
+
 function searchDb(): Promise<SQLiteDatabase> {
   if (!opening) {
     opening = (async () => {
@@ -112,7 +116,11 @@ async function ordIndex(book: DbBookId): Promise<Map<string, number>> {
  * Replaces whatever was there, in one transaction (expo's own
  * `withTransactionAsync`, never drizzle's — see `src/db/client.ts`).
  */
-export async function indexHadithPack(pack: HadithPack): Promise<void> {
+export function indexHadithPack(pack: HadithPack): Promise<void> {
+  return queue(() => foldHadithPack(pack));
+}
+
+async function foldHadithPack(pack: HadithPack): Promise<void> {
   const dir = hadithDir(pack.code);
   if (!dir.exists) return;
   const rows: [PackBook, number, string, number, string][] = [];
@@ -153,10 +161,12 @@ export async function indexHadithPack(pack: HadithPack): Promise<void> {
 }
 
 export async function dropHadithPack(code: string): Promise<void> {
-  const db = await searchDb();
-  await db.withTransactionAsync(async () => {
-    await db.runAsync('DELETE FROM hpack WHERE code = ?', code);
-    await db.runAsync('DELETE FROM hpack_ready WHERE code = ?', code);
+  await queue(async () => {
+    const db = await searchDb();
+    await db.withTransactionAsync(async () => {
+      await db.runAsync('DELETE FROM hpack WHERE code = ?', code);
+      await db.runAsync('DELETE FROM hpack_ready WHERE code = ?', code);
+    });
   });
 }
 

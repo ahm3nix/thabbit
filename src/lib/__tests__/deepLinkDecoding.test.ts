@@ -60,4 +60,12 @@ describe('deep-link query decoding', () => {
     queryString.parse(hostile);
     expect(Date.now() - start).toBeLessThan(2000);
   });
+
+  it('is not slowed by many different malformed runs (GHSA-qr28-fpjm-wq7f)', () => {
+    // One bad byte sends the link down the slow path; the rest are all different.
+    const runs = Array.from({ length: 12000 }, (_, i) => `${encodeURIComponent(String.fromCharCode(0x4e00 + i))}x`);
+    const start = Date.now();
+    queryString.parse(`?page=%FF${runs.join('')}`);
+    expect(Date.now() - start).toBeLessThan(1000);
+  });
 });

@@ -197,6 +197,16 @@ function unpack(value: unknown): unknown[] | null {
   return out;
 }
 
+/** Above anything the app could write: at 47 pages a day, over fifty years of them. */
+export const MAX_ROWS = 1_000_000;
+
+/** How many rows a table says it holds, packed or not, without building them. */
+function rowCount(value: unknown): number {
+  if (Array.isArray(value)) return value.length;
+  const rows = (value as Partial<PackedTable> | null | undefined)?.rows;
+  return Array.isArray(rows) ? rows.length : 0;
+}
+
 export type ParseResult =
   | { ok: true; backup: Backup; counts: Record<keyof BackupTables, number> }
   | { ok: false; error: string };
@@ -241,6 +251,13 @@ export function parseBackup(text: string): ParseResult {
   if (typeof tables !== 'object' || tables === null) {
     return { ok: false, error: 'That backup has no tables in it.' };
   }
+
+  // Counted before anything is unpacked: a packed row can be three characters
+  // in the file and a whole object in memory, so a small file could ask for
+  // more than the phone has.
+  let total = 0;
+  for (const name of [...TABLE_NAMES, ...OPTIONAL_TABLE_NAMES]) total += rowCount((tables as Record<string, unknown>)[name]);
+  if (total > MAX_ROWS) return { ok: false, error: 'That backup holds more rows than this app could have written.' };
 
   const t: Record<string, unknown> = { ...tables };
   for (const name of PACKED) {
@@ -342,6 +359,8 @@ export function upgradeTables(
  * zeroed so nothing reads both. A file written since has none to convert.
  */
 const MAX_SLIPS_PER_REVIEW = 1000;
+/** And in one file, since each count becomes that many rows. Past it, the rest are left out. */
+export const MAX_CARRIED_SLIPS = 100_000;
 function separateSlips(tables: BackupTables): BackupTables {
   const carried: unknown[] = [];
   let changed = false;
@@ -350,7 +369,7 @@ function separateSlips(tables: BackupTables): BackupTables {
     if (n === undefined || !Number.isInteger(n) || n <= 0) return row;
     changed = true;
     const r = row as Record<string, unknown>;
-    for (let i = 0; i < Math.min(n, MAX_SLIPS_PER_REVIEW); i++) {
+    for (let i = 0; i < Math.min(n, MAX_SLIPS_PER_REVIEW) && carried.length < MAX_CARRIED_SLIPS; i++) {
       carried.push({
         categoryId: r.categoryId ?? null,
         vision: r.vision,
@@ -795,6 +814,9 @@ export const DEVICE_ONLY_SETTINGS: readonly string[] = [
   'backup_folder_uri',
   'backup_folder_name',
   'backup_folder_last',
+  // Which update this phone's own safety copy was made before (`src/db/snapshot.ts`).
+  // Carried to another phone, it would say a copy exists that does not.
+  'snapshot_before_migration',
 ];
 
 function settingKey(row: unknown): string | undefined {

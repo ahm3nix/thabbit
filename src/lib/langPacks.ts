@@ -21,6 +21,7 @@
  * the bundled `en` and `ur`, so one choice of languages carries on working the
  * way it always has.
  */
+import { ayahCount } from './mushafNav';
 
 /** The six large books that the app holds, plus an-Nawawi's forty. */
 export const PACK_BOOKS = ['bukhari', 'muslim', 'abudawud', 'tirmidhi', 'nasai', 'ibnmajah', 'malik', 'nawawi'] as const;
@@ -156,13 +157,15 @@ export function splitQuran(raw: { quran?: { chapter: number; verse: number; text
     if (!Number.isInteger(r.chapter) || r.chapter < 1 || r.chapter > 114 || !Number.isInteger(r.verse) || r.verse < 1) {
       throw new Error(`bad ayah ${r.chapter}:${r.verse}`);
     }
+    if (r.verse > ayahCount(r.chapter)) throw new Error(`bad ayah ${r.chapter}:${r.verse}`);
     const list = out.get(r.chapter) ?? [];
     list[r.verse - 1] = typeof r.text === 'string' ? r.text : '';
     out.set(r.chapter, list);
   }
   if (out.size !== 114) throw new Error(`expected 114 surahs, got ${out.size}`);
   for (const [s, list] of out) {
-    if (list.some((t) => t === undefined)) throw new Error(`surah ${s} has a gap`);
+    // Object.keys, because `some` steps over an empty place in a list without looking.
+    if (Object.keys(list).length !== ayahCount(s)) throw new Error(`surah ${s} has a gap`);
   }
   return out;
 }

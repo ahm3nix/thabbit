@@ -190,6 +190,11 @@ export async function undoHadithRead(receipt: HadithReceipt) {
             eq(hadithReads.date, receipt.day),
           ),
         );
+      // Put back only while nothing has moved the place on since: undoing an
+      // older hadith must not take back the reading that came after it.
+      const now = await getHadithCategory(c.id);
+      const at = (p: Place | null) => now?.bookmarkBook === (p?.book ?? null) && now.bookmarkOrd === (p?.ord ?? null);
+      if (!at(receipt.place) && !at(c.bookmark)) continue;
       await db
         .update(hadithCategories)
         .set({ bookmarkBook: c.bookmark?.book ?? null, bookmarkOrd: c.bookmark?.ord ?? null, lastReadAt: c.lastReadAt })

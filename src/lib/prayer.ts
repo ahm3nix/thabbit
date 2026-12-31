@@ -100,9 +100,16 @@ export function parsePlace(value: string | undefined): PrayerPlace | null {
 }
 
 export function serializePlace(p: PrayerPlace): string {
-  // Four decimals is about eleven metres, far finer than any prayer time can tell.
+  // Two decimals is about a kilometre: a few seconds of a prayer time. The place
+  // goes into every backup, so it should not point at a house.
   const clean = (s: string) => s.replace(/[|\n]/g, ' ').slice(0, 60);
-  return `${p.lat.toFixed(4)},${p.lng.toFixed(4)}|${clean(p.place)}|${clean(p.country).slice(0, 2)}`;
+  return `${p.lat.toFixed(2)},${p.lng.toFixed(2)}|${clean(p.place)}|${clean(p.country).slice(0, 2)}`;
+}
+
+/** A saved place, rounded as `serializePlace` rounds it. Anything unreadable is left as it is. */
+export function coarsePlace(value: string): string {
+  const p = parsePlace(value);
+  return p ? serializePlace(p) : value;
 }
 
 /**

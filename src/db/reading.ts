@@ -13,7 +13,7 @@ import { useFeaturePrefs } from '@/state/featurePrefs';
 
 import { db, transaction } from './client';
 import { addLineDay, earnPageShare, hasCredit, settleCredits } from './credit';
-import { advancePageState, recomputePageState } from './schedule';
+import { advancePageState, recomputePages } from './schedule';
 import { categories, pageCredit, pageState, reviews, type PageCredit } from './schema';
 
 export type RecordReadInput = {
@@ -240,89 +240,93 @@ export async function recordPageRead(
 
   const date = input.date ?? today();
 
-  const [category] = await db
-    .select()
-    .from(categories)
-    .where(eq(categories.id, input.categoryId))
-    .limit(1);
-  // Deleted while the reader sat open. Recording into it would put pages
-  // somewhere the user can no longer see, so drop them quietly — this runs on a
-  // timer, with nothing to report to.
-  if (!category) return { logged: [], skipped: [], receipt: null };
-
   /*
-    Pages this category already has for today — **in this round**.
-
-    The round is what was missing. A page logged this morning is a duplicate of
-    a page read this afternoon only while both belong to the same time through
-    the range; once the user has started the next round it is the same page read
-    again, which is the whole of what a round is. Without `roundFrom` here,
-    finishing a range and starting again on the same day recorded nothing at
-    all: every page was skipped as "already today", so the new round's bar
-    stayed empty and the app looked broken until midnight. That is the bug he
-    hit — *"when i finish the range & i go straight over all again ... it dont
-    get logged"*.
-  */
-  const already = await db
-    .selectDistinct({ page: reviews.page })
-    .from(reviews)
-    .where(
-      and(
-        eq(reviews.categoryId, category.id),
-        eq(reviews.date, date),
-        gt(reviews.id, category.roundFrom),
-        inArray(reviews.page, pages),
-        // A page written down this morning as read *before today* is not a
-        // duplicate of reading it now: the second is today's work, and skipping
-        // it would leave the day short of a page that was really read.
-        eq(reviews.earlier, input.earlier ?? false),
-      ),
-    );
-  const seen = new Set(already.map((r) => r.page));
-  const fresh = pages.filter((p) => !seen.has(p));
-  const skipped = pages.filter((p) => seen.has(p));
-
-  // The furthest page recorded by this call. The reader now sends one page at a
-  // time — a spread's two leaves arrive as two calls, in the order they are read
-  // — so this is usually just `pages[0]`.
-  const landed = pages[pages.length - 1];
-  // Forwards only. See `advancesBookmark`: sitting on a page behind where you
-  // have got to is revision, and revision does not un-read the pages after it.
-  /*
-   * Or the page the bookmark already stands inside, when that place was set by
-   * lines read on it. Revealed lines — or a day's share under a lines target —
-   * leave the bookmark mid-page, which is what makes the reader reopen there;
-   * finishing the page has to carry it to the page's end, or the reader goes on
-   * reopening a page that is done. A mid-page ayah typed by hand has no credit
-   * behind it, and stays exactly as typed.
+   * Looked up and written as one save. The look used to come first, outside it,
+   * so one page asked for twice at the same moment (the reader's timer and a
+   * tap) found nothing logged both times and was logged twice.
    */
-  const standing = fresh.length
-    ? await db
-        .select()
-        .from(pageCredit)
-        .where(and(eq(pageCredit.categoryId, category.id), inArray(pageCredit.page, fresh)))
-    : [];
-  const finishesLines =
-    landed === category.bookmarkPage && fresh.includes(landed) && standing.some((r) => r.page === landed);
-  const bookmarkMoved =
-    advancesBookmark(category.bookmarkPage, landed, !(await loggedThisRound(category, landed))) || finishesLines;
-  const end = bookmarkMoved ? endOfPage(landed) : null;
+  const saved = await transaction(async () => {
+    const [category] = await db
+      .select()
+      .from(categories)
+      .where(eq(categories.id, input.categoryId))
+      .limit(1);
+    // Deleted while the reader sat open. Recording into it would put pages
+    // somewhere the user can no longer see, so drop them quietly — this runs on a
+    // timer, with nothing to report to.
+    if (!category) return null;
 
-  // Nothing new logged and nowhere new reached: this call has nothing to say, so
-  // it must not touch the row at all — least of all `lastReadAt`, which orders
-  // Today's cards.
-  if (!fresh.length && !bookmarkMoved) return { logged: [], skipped, receipt: null };
+    /*
+      Pages this category already has for today — **in this round**.
 
-  const before: BookmarkState = {
-    bookmarkPage: category.bookmarkPage,
-    bookmarkSurah: category.bookmarkSurah,
-    bookmarkAyah: category.bookmarkAyah,
-    lastReadAt: category.lastReadAt,
-  };
+      The round is what was missing. A page logged this morning is a duplicate of
+      a page read this afternoon only while both belong to the same time through
+      the range; once the user has started the next round it is the same page read
+      again, which is the whole of what a round is. Without `roundFrom` here,
+      finishing a range and starting again on the same day recorded nothing at
+      all: every page was skipped as "already today", so the new round's bar
+      stayed empty and the app looked broken until midnight. That is the bug he
+      hit — *"when i finish the range & i go straight over all again ... it dont
+      get logged"*.
+    */
+    const already = await db
+      .selectDistinct({ page: reviews.page })
+      .from(reviews)
+      .where(
+        and(
+          eq(reviews.categoryId, category.id),
+          eq(reviews.date, date),
+          gt(reviews.id, category.roundFrom),
+          inArray(reviews.page, pages),
+          // A page written down this morning as read *before today* is not a
+          // duplicate of reading it now: the second is today's work, and skipping
+          // it would leave the day short of a page that was really read.
+          eq(reviews.earlier, input.earlier ?? false),
+        ),
+      );
+    const seen = new Set(already.map((r) => r.page));
+    const fresh = pages.filter((p) => !seen.has(p));
+    const skipped = pages.filter((p) => seen.has(p));
 
-  let inserted: { id: number; page: number }[] = [];
+    // The furthest page recorded by this call. The reader now sends one page at a
+    // time — a spread's two leaves arrive as two calls, in the order they are read
+    // — so this is usually just `pages[0]`.
+    const landed = pages[pages.length - 1];
+    // Forwards only. See `advancesBookmark`: sitting on a page behind where you
+    // have got to is revision, and revision does not un-read the pages after it.
+    /*
+     * Or the page the bookmark already stands inside, when that place was set by
+     * lines read on it. Revealed lines — or a day's share under a lines target —
+     * leave the bookmark mid-page, which is what makes the reader reopen there;
+     * finishing the page has to carry it to the page's end, or the reader goes on
+     * reopening a page that is done. A mid-page ayah typed by hand has no credit
+     * behind it, and stays exactly as typed.
+     */
+    const standing = fresh.length
+      ? await db
+          .select()
+          .from(pageCredit)
+          .where(and(eq(pageCredit.categoryId, category.id), inArray(pageCredit.page, fresh)))
+      : [];
+    const finishesLines =
+      landed === category.bookmarkPage && fresh.includes(landed) && standing.some((r) => r.page === landed);
+    const bookmarkMoved =
+      advancesBookmark(category.bookmarkPage, landed, !(await loggedThisRound(category, landed))) || finishesLines;
+    const end = bookmarkMoved ? endOfPage(landed) : null;
 
-  await transaction(async () => {
+    // Nothing new logged and nowhere new reached: this call has nothing to say, so
+    // it must not touch the row at all — least of all `lastReadAt`, which orders
+    // Today's cards.
+    if (!fresh.length && !bookmarkMoved) return { category, fresh, skipped, receipt: null };
+
+    const before: BookmarkState = {
+      bookmarkPage: category.bookmarkPage,
+      bookmarkSurah: category.bookmarkSurah,
+      bookmarkAyah: category.bookmarkAyah,
+      lastReadAt: category.lastReadAt,
+    };
+
+    let inserted: { id: number; page: number }[] = [];
     if (fresh.length) {
       inserted = await db
         .insert(reviews)
@@ -373,14 +377,28 @@ export async function recordPageRead(
           : {}),
       })
       .where(eq(categories.id, category.id));
+
+    // A page logged whole is no longer part-read: its lines become the page, so
+    // Tracking never counts the same reading as both.
+    if (fresh.length) await settleCredits({ categoryId: category.id, pages: fresh, date });
+
+    const byPage = new Map(inserted.map((r) => [r.page, r.id]));
+    const reviewIds = fresh.map((p) => byPage.get(p)).filter((id): id is number => id !== undefined);
+
+    const receipt: ReadReceipt = {
+      categoryId: category.id,
+      reviewIds,
+      pages: fresh,
+      landed,
+      movedBookmark: bookmarkMoved,
+      before,
+      credits: standing,
+      loggedOn: date,
+    };
+    return { category, fresh, skipped, receipt };
   });
-
-  // A page logged whole is no longer part-read: its lines become the page, so
-  // Tracking never counts the same reading as both.
-  if (fresh.length) await settleCredits({ categoryId: category.id, pages: fresh, date });
-
-  const byPage = new Map(inserted.map((r) => [r.page, r.id]));
-  const reviewIds = fresh.map((p) => byPage.get(p)).filter((id): id is number => id !== undefined);
+  if (!saved) return { logged: [], skipped: [], receipt: null };
+  const { category, fresh, skipped } = saved;
 
   /*
    * The page's schedule moves on — the write this function went years without.
@@ -404,20 +422,7 @@ export async function recordPageRead(
     });
   }
 
-  return {
-    logged: fresh,
-    skipped,
-    receipt: {
-      categoryId: category.id,
-      reviewIds,
-      pages: fresh,
-      landed,
-      movedBookmark: bookmarkMoved,
-      before,
-      credits: standing,
-      loggedOn: date,
-    },
-  };
+  return { logged: fresh, skipped, receipt: saved.receipt };
 }
 
 /**
@@ -484,7 +489,7 @@ export async function undoPageRead(receipt: ReadReceipt): Promise<{ removed: num
       }
     }
 
-    if (receipt.pages.length) await recomputePageState(receipt.pages);
+    if (receipt.pages.length) await recomputePages(receipt.pages);
     // The lines come back, and so does the day's count of them that logging the
     // page took off. See `settleCredits`.
     for (const credit of receipt.credits ?? []) {
@@ -540,31 +545,33 @@ export async function loggedDays(
  * pages go is `pagesToMoveEarlier`. See `reviews.earlier`.
  */
 export async function moveDayToEarlier(input: { categoryId: number; date: DayStr; keep: number }): Promise<number> {
-  const [category] = await db.select().from(categories).where(eq(categories.id, input.categoryId)).limit(1);
-  if (!category) return 0;
-  const sameDay = and(
-    eq(reviews.categoryId, input.categoryId),
-    eq(reviews.date, input.date),
-    gt(reviews.id, category.roundFrom),
-    eq(reviews.earlier, false),
-  );
-  const pages = await db
-    .select({
-      page: reviews.page,
-      timed: sql<number>`max(${reviews.seconds} is not null)`,
-      firstId: sql<number>`min(${reviews.id})`,
-    })
-    .from(reviews)
-    .where(sameDay)
-    .groupBy(reviews.page);
-  const moving = pagesToMoveEarlier(
-    pages.map((r) => ({ page: r.page, timed: Number(r.timed) === 1, firstId: Number(r.firstId) })),
-    input.keep,
-  );
-  for (const batch of chunk(moving)) {
-    await db.update(reviews).set({ earlier: true }).where(and(sameDay, inArray(reviews.page, batch)));
-  }
-  return moving.length;
+  return transaction(async () => {
+    const [category] = await db.select().from(categories).where(eq(categories.id, input.categoryId)).limit(1);
+    if (!category) return 0;
+    const sameDay = and(
+      eq(reviews.categoryId, input.categoryId),
+      eq(reviews.date, input.date),
+      gt(reviews.id, category.roundFrom),
+      eq(reviews.earlier, false),
+    );
+    const pages = await db
+      .select({
+        page: reviews.page,
+        timed: sql<number>`max(${reviews.seconds} is not null)`,
+        firstId: sql<number>`min(${reviews.id})`,
+      })
+      .from(reviews)
+      .where(sameDay)
+      .groupBy(reviews.page);
+    const moving = pagesToMoveEarlier(
+      pages.map((r) => ({ page: r.page, timed: Number(r.timed) === 1, firstId: Number(r.firstId) })),
+      input.keep,
+    );
+    for (const batch of chunk(moving)) {
+      await db.update(reviews).set({ earlier: true }).where(and(sameDay, inArray(reviews.page, batch)));
+    }
+    return moving.length;
+  });
 }
 
 /**

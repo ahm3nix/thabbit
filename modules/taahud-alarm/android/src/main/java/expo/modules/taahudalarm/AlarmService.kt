@@ -179,6 +179,9 @@ class AlarmService : Service() {
     }
     // The adhan, iqama and soft tones come up as a card too (2026-12-22).
     if (!wake && CardNotice.canCover(this)) CardNotice.open(this, entry)
+    // Nothing is playing, so nothing will ever say it has ended: end it here,
+    // leaving the notification. A wake alarm stays up; its screen and vibration still work.
+    if (!wake && !played) return finished()
     if (entry.kind == "check") {
       // No answer within a minute: the full alarm again.
       val r = Runnable {
@@ -198,8 +201,8 @@ class AlarmService : Service() {
       ?: resources.getIdentifier(if (name == "adhan") "adhan" else "taahud_chime", "raw", packageName).takeIf { it != 0 }
       ?: resources.getIdentifier("adhan", "raw", packageName)
     if (res == 0) return false
+    val p = MediaPlayer()
     return try {
-      val p = MediaPlayer()
       p.setAudioAttributes(
         AudioAttributes.Builder()
           .setUsage(if (throughSilent) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION_EVENT)
@@ -215,6 +218,7 @@ class AlarmService : Service() {
       player = p
       true
     } catch (e: Exception) {
+      p.release()
       false
     }
   }

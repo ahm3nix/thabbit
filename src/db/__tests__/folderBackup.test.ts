@@ -12,7 +12,7 @@ jest.mock('../backup', () => ({
 
 type MockEntry = { name: string; text?: string };
 const mockFolder: MockEntry[] = [];
-const mockState = { broken: false };
+const mockState = { broken: false, full: false };
 jest.mock('expo-file-system', () => {
   class File {
     entry: MockEntry;
@@ -23,6 +23,7 @@ jest.mock('expo-file-system', () => {
       return this.entry.name;
     }
     write(t: string) {
+      if (mockState.full) throw new Error('no space left');
       this.entry.text = t;
     }
     delete() {
@@ -53,6 +54,7 @@ beforeEach(() => {
   mockStore.clear();
   mockFolder.length = 0;
   mockState.broken = false;
+  mockState.full = false;
 });
 
 it('names a day, and knows its own files from anything else', () => {
@@ -91,4 +93,20 @@ it('records a failure instead of throwing', async () => {
   mockState.broken = true;
   expect(await runFolderBackup('2026-11-23')).toBe('failed');
   expect(mockStore.get('backup_folder_last')).toBe('failed:2026-11-23');
+});
+
+it('leaves no half-written file behind to pass for the day\'s copy', async () => {
+  mockStore.set('backup_folder_uri', 'content://tree/x');
+  mockState.full = true;
+  expect(await runFolderBackup('2026-11-23')).toBe('failed');
+  expect(mockFolder).toEqual([]);
+  mockState.full = false;
+  expect(await runFolderBackup('2026-11-23')).toBe('written');
+  expect(mockFolder.map((e) => Boolean(e.text))).toEqual([true]);
+});
+
+it('writes one file when asked twice at once', async () => {
+  mockStore.set('backup_folder_uri', 'content://tree/x');
+  await Promise.all([runFolderBackup('2026-11-23'), runFolderBackup('2026-11-23')]);
+  expect(mockFolder).toHaveLength(1);
 });

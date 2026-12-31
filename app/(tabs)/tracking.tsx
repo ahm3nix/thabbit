@@ -1219,7 +1219,7 @@ function PlanCard({
         <Button
           label={tr('tracking.startRound', { count: category.round + 1 })}
           icon="refresh-outline"
-          onPress={() => void startNextRound(category.id)}
+          onPress={() => void startNextRound(category.id, category.round)}
         />
         <Body dim>{tr('tracking.startRoundHint')}</Body>
       </Card>

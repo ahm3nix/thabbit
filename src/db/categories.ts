@@ -6,7 +6,7 @@ import { today } from '@/state/devClock';
 import { db, transaction } from './client';
 import { clearCredits, clearLineDays } from './credit';
 import { queueReminderSync } from './reminders';
-import { clearLoggedData } from './reset';
+import { clearWithin } from './reset';
 import {
   categories,
   categoryRanges,
@@ -177,10 +177,14 @@ export async function updateCategory(id: number, patch: Partial<NewCategory>) {
  * pages behind on a range with nothing yet read. The number the user chose is
  * untouched — only the day it starts counting from.
  */
-export async function startNextRound(id: number): Promise<number | null> {
+export async function startNextRound(id: number, from?: number): Promise<number | null> {
   const round = await transaction(async () => {
     const [category] = await db.select().from(categories).where(eq(categories.id, id)).limit(1);
     if (!category) return null;
+    // `from` is the round the caller saw. Asked twice at once — a double tap,
+    // or the Fajr timer and the app opening together — the second finds the
+    // round already moved on, and must not move it again.
+    if (from !== undefined && category.round !== from) return null;
 
     const [row] = await db
       .select({ latest: sql<number>`coalesce(max(${reviews.id}), 0)` })
@@ -242,7 +246,7 @@ export async function startNextRound(id: number): Promise<number | null> {
 export async function startDueRounds(): Promise<void> {
   const day = today();
   const rows = await db
-    .select({ id: categories.id, days: categories.days, roundFrom: categories.roundFrom })
+    .select({ id: categories.id, days: categories.days, round: categories.round, roundFrom: categories.roundFrom })
     .from(categories)
     .where(isNotNull(categories.days));
   for (const row of rows) {
@@ -259,7 +263,7 @@ export async function startDueRounds(): Promise<void> {
           .from(pageCredit)
           .where(and(eq(pageCredit.categoryId, row.id), lt(pageCredit.day, day)))
           .limit(1);
-    if (old || lines) await startNextRound(row.id);
+    if (old || lines) await startNextRound(row.id, row.round);
   }
 }
 
@@ -306,7 +310,7 @@ export async function removeCategory(
     if (keepHistory) {
       await db.update(reviews).set({ categoryId: null }).where(eq(reviews.categoryId, id));
     } else {
-      await clearLoggedData({ categoryId: id, pages: null });
+      await clearWithin({ categoryId: id, pages: null });
     }
     // Its ranges are part of it, and the declared cascade does not fire. Nor do
     // the pages it had part-read, which belong to nobody once it is gone.

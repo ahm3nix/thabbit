@@ -12,6 +12,7 @@ import {
   serializeBackup,
   type Backup,
 } from '@/lib/backupFormat';
+import { coarsePlace, PRAYER_LOC_KEY } from '@/lib/prayer';
 import { today } from '@/state/devClock';
 
 import { db, transaction } from './client';
@@ -64,7 +65,7 @@ export async function buildBackup(): Promise<Backup> {
       pageState: ps,
       memorized: mem,
       // Not the phone's own: see `DEVICE_ONLY_SETTINGS`.
-      settings: portableSettings(set),
+      settings: portableSettings(set).map((r) => (r.key === PRAYER_LOC_KEY ? { ...r, value: coarsePlace(r.value) } : r)),
       pageCredit: credit,
       lineDays: lines,
       slips: slipRows,

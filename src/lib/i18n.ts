@@ -1053,6 +1053,10 @@ const en = {
     'This replaces everything in the app with the copy from {date}. What is there now is gone.',
   'backup.snapshotRestored': 'Restored the copy from {date}.',
   'backup.snapshotFailed': 'That copy could not be read.',
+  'backup.beforeRestore': 'Before a restore, {date}',
+  'backup.noCopyTitle': 'No copy could be made',
+  'backup.noCopyBody':
+    'What is in the app now could not be saved first. If you go on, it is lost.',
   'backup.autoNote':
     'These live on this phone, inside the app, and are for undoing a mistake here — a restore of the wrong file, a clear that went too far. They are deliberately kept out of Android’s own backup, so they do not travel to a new phone and uninstalling takes them with it. A copy saved to your own storage is still the one that survives everything.',
   'backup.today': 'today',
@@ -2554,6 +2558,10 @@ const ar: Record<Key, Entry> = {
     'هذا يستبدل كل ما في التطبيق بنسخة {date}. وما هو موجود الآن يزول.',
   'backup.snapshotRestored': 'استُعيدت نسخة {date}.',
   'backup.snapshotFailed': 'تعذّرت قراءة تلك النسخة.',
+  'backup.beforeRestore': 'قبل الاستعادة، {date}',
+  'backup.noCopyTitle': 'تعذّر حفظ نسخة',
+  'backup.noCopyBody':
+    'تعذّر حفظ ما في التطبيق الآن أولًا. إن تابعت فسيضيع.',
   'backup.autoNote':
     'هذه النسخ على هذا الهاتف داخل التطبيق، وهي لتدارك خطأ وقع هنا — استعادة ملف خاطئ، أو مسح ذهب أبعد ممّا ينبغي. وهي مستثناة عن قصد من نسخ أندرويد نفسه، فلا تنتقل إلى هاتف جديد، وإلغاء التثبيت يأخذها معه. والنسخة المحفوظة في ذاكرة جهازك هي التي تبقى في كل حال.',
   'backup.today': 'اليوم',
@@ -3918,6 +3926,10 @@ const ur: Record<Key, Entry> = {
     'یہ ایپ کا سارا ریکارڈ {date} کی نقل سے بدل دے گا۔ ابھی جو کچھ ہے، ختم ہو جائے گا۔',
   'backup.snapshotRestored': '{date} کی نقل بحال ہو گئی۔',
   'backup.snapshotFailed': 'وہ نقل پڑھی نہیں جا سکی۔',
+  'backup.beforeRestore': 'بحالی سے پہلے، {date}',
+  'backup.noCopyTitle': 'نقل نہیں بن سکی',
+  'backup.noCopyBody':
+    'ایپ کا موجودہ ریکارڈ پہلے محفوظ نہیں ہو سکا۔ آگے بڑھے تو وہ ضائع ہو جائے گا۔',
   'backup.autoNote':
     'یہ نقلیں اِسی فون پر، ایپ کے اندر رہتی ہیں، اور یہیں کی کسی غلطی سنبھالنے کے لیے ہیں — غلط فائل بحال ہو جائے، یا مٹانے میں حد سے آگے نکل جائیں۔ انہیں جان بوجھ کر اینڈرائیڈ کے اپنے بیک اپ سے باہر رکھا گیا ہے، اس لیے نہ یہ نئے فون پر جاتی ہیں اور نہ ایپ ہٹانے کے بعد بچتی ہیں۔ ہر حال میں بچنے والی نقل وہی ہے جو آپ اپنے فون کی محفوظ جگہ پر رکھیں۔',
   'backup.today': 'آج',

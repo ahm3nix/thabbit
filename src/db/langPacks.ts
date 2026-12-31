@@ -21,6 +21,7 @@ import {
   type QuranPack,
 } from '@/lib/langPacks';
 
+import { transaction } from './client';
 import { chapterIndex } from './hadithBooks';
 import { hadithDir, PACKS_ROOT as ROOT, quranDir } from './packDirs';
 import { fetchHadithBook, fetchPackCatalogue, fetchQuranSurahs } from './packSource';
@@ -77,8 +78,12 @@ export function useInstalledPacks(): Installed {
   return useMemo(() => onDisk(parseInstalled(value)), [value]);
 }
 
-async function installed(): Promise<Installed> {
-  return parseInstalled((await getAllSettings()).get(PACKS_KEY));
+/** Read and written as one save, so two downloads finishing together are both kept on the list. */
+async function changeInstalled(change: (now: Installed) => Installed): Promise<void> {
+  await transaction(async () => {
+    const now = parseInstalled((await getAllSettings()).get(PACKS_KEY));
+    await putSetting(PACKS_KEY, JSON.stringify(change(now)));
+  });
 }
 
 // ── Catalogue ───────────────────────────────────────────────────────────────
@@ -124,7 +129,7 @@ export async function downloadQuran(pack: QuranPack): Promise<void> {
     for (const [s, list] of surahs) writeJson(part, `${s}.json`, list);
     if (dir.exists) dir.delete();
     part.rename(pack.id);
-    await putSetting(PACKS_KEY, JSON.stringify(withQuran(await installed(), pack)));
+    await changeInstalled((now) => withQuran(now, pack));
     surahCache.clear();
     forgetQuranPack(pack.id);
     setJob(key, null);
@@ -157,7 +162,7 @@ export async function downloadHadith(pack: HadithPack): Promise<void> {
     const dir = hadithDir(pack.code);
     if (dir.exists) dir.delete();
     part.rename(pack.code);
-    await putSetting(PACKS_KEY, JSON.stringify(withHadith(await installed(), pack)));
+    await changeInstalled((now) => withHadith(now, pack));
     chapterCache.clear();
     // Folded for search now, while the download screen is still showing
     // progress; a failure here only means the first search folds it instead.
@@ -174,7 +179,7 @@ export async function deleteQuran(id: string): Promise<void> {
   if (dir.exists) dir.delete();
   surahCache.clear();
   forgetQuranPack(id);
-  await putSetting(PACKS_KEY, JSON.stringify(withoutQuran(await installed(), id)));
+  await changeInstalled((now) => withoutQuran(now, id));
 }
 
 export async function deleteHadith(code: string): Promise<void> {
@@ -182,7 +187,7 @@ export async function deleteHadith(code: string): Promise<void> {
   if (dir.exists) dir.delete();
   chapterCache.clear();
   await dropHadithPack(code).catch(() => undefined);
-  await putSetting(PACKS_KEY, JSON.stringify(withoutHadith(await installed(), code)));
+  await changeInstalled((now) => withoutHadith(now, code));
 }
 
 /** Everything downloaded, for the space it takes. */

@@ -1,5 +1,6 @@
 import { buildCityIndex, nearestCity, type CityIndex } from '@/lib/citySearch';
 import {
+  coarsePlace,
   PRAYER_ALERT_KEY,
   PRAYER_ALERT_WHICH_KEY,
   PRAYER_LOC_KEY,
@@ -99,6 +100,14 @@ export function cityIndex(): Promise<CityIndex> {
 /** A town chosen by hand, or coordinates typed in; kept exactly as a GPS fix is. */
 export async function setPrayerPlace(place: PrayerPlace): Promise<void> {
   await putSetting(PRAYER_LOC_KEY, serializePlace(place));
+}
+
+/** Rounds a place saved before 2026-12-31, when it was kept to about eleven metres. */
+export async function coarsenSavedPlace(): Promise<void> {
+  const saved = await getSetting(PRAYER_LOC_KEY);
+  if (saved === undefined) return;
+  const coarse = coarsePlace(saved);
+  if (coarse !== saved) await putSetting(PRAYER_LOC_KEY, coarse);
 }
 
 /** The config as the settings map holds it, or null before a location is set. */

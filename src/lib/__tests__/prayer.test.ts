@@ -9,6 +9,7 @@ import {
   serializeAlertPrayers,
   toggleAlertPrayer,
   prayerDay,
+  coarsePlace,
   serializePlace,
   type PrayerConfig,
 } from '../prayer';
@@ -24,9 +25,9 @@ const karachi: PrayerConfig = {
 const utc = (d: Date) => `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
 
 describe('prayer times', () => {
-  it('round-trips a place', () => {
+  it('round-trips a place, rounded to two decimals', () => {
     const p = parsePlace(serializePlace(karachi.place));
-    expect(p).toEqual(karachi.place);
+    expect(p).toEqual({ ...karachi.place, lat: 24.86, lng: 67 });
     expect(parsePlace('garbage')).toBeNull();
     expect(parsePlace('95,10|x|y')).toBeNull();
     expect(parsePlace(undefined)).toBeNull();
@@ -147,5 +148,25 @@ describe('Ishraq and Eid', () => {
     const set = eidPrayerAt('2026-09-27', d, '07:30', 20);
     expect([set.getHours(), set.getMinutes()]).toEqual([7, 30]);
     expect(eidPrayerAt('2026-09-27', d, undefined, 20).getTime()).toBe(ishraqAt(d, 20).getTime());
+  });
+});
+
+describe('how exactly the place is kept', () => {
+  it('to about a kilometre, whoever wrote it', () => {
+    expect(serializePlace({ lat: 24.86071, lng: 67.00114, place: 'Karachi', country: 'PK' })).toBe('24.86,67.00|Karachi|PK');
+    expect(coarsePlace('24.8607,67.0011|Karachi|PK')).toBe('24.86,67.00|Karachi|PK');
+    expect(coarsePlace('24.86,67.00|Karachi|PK')).toBe('24.86,67.00|Karachi|PK');
+    expect(coarsePlace('garbage')).toBe('garbage');
+  });
+
+  it('which moves no prayer by more than a few seconds', () => {
+    const at = (lat: number, lng: number) =>
+      prayerDay({ place: { lat, lng, place: '', country: 'PK' }, method: 'karachi', madhab: 'hanafi' }, '2026-12-31' as never);
+    const exact = at(24.8649, 67.0049);
+    const kept = at(24.86, 67.0);
+    for (const k of ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const) {
+      // The library rounds to whole minutes, so a few seconds can show as one.
+      expect(Math.abs(exact[k].getTime() - kept[k].getTime())).toBeLessThanOrEqual(60_000);
+    }
   });
 });

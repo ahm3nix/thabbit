@@ -1,6 +1,10 @@
 import {
   BACKUP_KIND,
   BACKUP_VERSION,
+  DEVICE_ONLY_SETTINGS,
+  MAX_CARRIED_SLIPS,
+  MAX_ROWS,
+  portableSettings,
   TABLE_NAMES,
   backupFileName,
   backupWarnings,
@@ -796,4 +800,34 @@ describe('serializeBackup: the packed form', () => {
     expect(broken({ ...t, columns: ['__proto__', ...t.columns.slice(1)] })).toBe(false);
     expect(broken({ ...t, same: [] })).toBe(false);
   });
+});
+
+describe('a small file that asks for a great deal', () => {
+  const file = (tables: Record<string, unknown>) =>
+    JSON.stringify({ kind: BACKUP_KIND, version: BACKUP_VERSION, tables: { ...JSON.parse(validBackup()).tables, ...tables } });
+
+  it('is refused before its rows are built, however they are packed', () => {
+    const rows = Array.from({ length: MAX_ROWS + 1 }, () => []);
+    const r = parseBackup(file({ reviews: { columns: [], same: { id: 1, page: 5 }, rows } }));
+    expect(r).toEqual({ ok: false, error: expect.stringMatching(/more rows/) });
+  });
+
+  it('counts the rows of every table together', () => {
+    const half = Array.from({ length: MAX_ROWS / 2 + 1 }, () => 0);
+    expect(parseBackup(file({ reviews: half, pageState: half })).ok).toBe(false);
+  });
+
+  it('turns old slip counts into only so many rows', () => {
+    const { tables } = JSON.parse(validBackup());
+    const reviews = Array.from({ length: 200 }, (_, i) => ({
+      id: i + 1, page: 5, vision: 'memory', rating: 3, date: '2026-10-01', mistakes: 1000,
+    }));
+    expect(upgradeTables({ ...tables, reviews, slips: [] }, BACKUP_VERSION).slips).toHaveLength(MAX_CARRIED_SLIPS);
+  });
+});
+
+it('the mark of this phone’s own safety copy never leaves it', () => {
+  // The name in src/db/snapshot.ts, which cannot be loaded here.
+  expect(DEVICE_ONLY_SETTINGS).toContain('snapshot_before_migration');
+  expect(portableSettings([{ key: 'snapshot_before_migration' }, { key: 'theme' }])).toEqual([{ key: 'theme' }]);
 });

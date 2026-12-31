@@ -35,7 +35,9 @@
       "package": "com.thabbit.app",
       "blockedPermissions": [
         "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
-        "android.permission.ACCESS_FINE_LOCATION"
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
       "permissions": [
         "android.permission.USE_EXACT_ALARM",
@@ -61,6 +63,7 @@
         }
       ],
       "./plugins/withReleaseSigning",
+      "./plugins/withVersionCode",
       "./plugins/withSplashBackground",
       "./plugins/withBackupRules",
       "./plugins/withDirectBootSafeApp",

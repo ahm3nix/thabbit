@@ -1,6 +1,8 @@
 import { drizzle } from 'drizzle-orm/expo-sqlite';
 import { openDatabaseSync } from 'expo-sqlite';
 
+import { oneAtATime } from '@/lib/oneAtATime';
+
 import * as schema from './schema';
 
 export const DATABASE_NAME = 'hifz.db';
@@ -41,18 +43,21 @@ export type Db = typeof db;
  * statement would run outside the transaction again, which is the bug this
  * exists to remove.
  *
- * **Nesting joins rather than nests.** SQLite has no nested `BEGIN`, and a
- * caller that says "make this atomic" while already inside a transaction has
- * already got what it asked for. A failure still rolls the whole thing back,
- * which is the semantics either caller wanted.
+ * **One at a time, and never one inside another.** Overlapping saves wait their
+ * turn — see `oneAtATime` for what they did to each other before. A save inside
+ * a save would therefore wait for ever, so code that must run in both places is
+ * a plain function its callers wrap (`clearWithin`, `recomputePages`).
  */
-export async function transaction<T>(work: () => Promise<T>): Promise<T> {
-  if (sqliteDb.isInTransactionSync()) return work();
-  let result!: T;
-  await sqliteDb.withTransactionAsync(async () => {
-    result = await work();
+const queue = oneAtATime();
+
+export function transaction<T>(work: () => Promise<T>): Promise<T> {
+  return queue(async () => {
+    let result!: T;
+    await sqliteDb.withTransactionAsync(async () => {
+      result = await work();
+    });
+    return result;
   });
-  return result;
 }
 
 /**

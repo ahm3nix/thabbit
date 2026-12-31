@@ -36,6 +36,16 @@ describe('downloaded Qur’an translations', () => {
     expect(() => splitQuran(q)).toThrow(/6236/);
   });
 
+  it('refuses an edition of the right length whose ayahs are not the right ones', () => {
+    // 2:5 gone and 1:1 there twice: still 6236 rows.
+    const twice = wholeQuran();
+    twice.quran.splice(11, 1, { chapter: 1, verse: 1, text: 'again' });
+    expect(() => splitQuran(twice)).toThrow('surah 2 has a gap');
+    const beyond = wholeQuran();
+    beyond.quran[0] = { chapter: 1, verse: 900000000, text: 'x' };
+    expect(() => splitQuran(beyond)).toThrow('bad ayah 1:900000000');
+  });
+
   it('lists languages without the three the app already has', () => {
     const cat = quranCatalogue({
       a: { name: 'ben-muhiuddinkhan', author: 'Muhiuddin Khan', language: 'Bengali', direction: 'ltr' },
