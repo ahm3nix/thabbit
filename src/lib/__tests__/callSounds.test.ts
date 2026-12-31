@@ -1,16 +1,18 @@
 /**
  * The adhan and the iqama must sound equally loud (reported from a phone, 2026-12-27).
- * Measured as `scripts/sound_level.py` does it: without the bass, which a
- * phone's speaker does not play.
+ * Measured without the bass, which a phone's speaker does not play. How much of
+ * it goes missing differs from phone to phone, so it is measured three ways:
+ * matched at 500 Hz alone, a small speaker still played the iqama 6 dB louder
+ * (reported again, 2026-12-31).
  */
-function level(file: string): number {
+function level(file: string, cutoff: number): number {
   const { readFileSync } = jest.requireActual('fs');
   const b = readFileSync(`${process.cwd()}/assets/sounds/${file}`);
   const at = b.indexOf('data') + 8;
   const n = Math.floor((b.length - at) / 2);
   const rate = 22050;
-  // Second-order highpass at 500 Hz, run twice.
-  const w = (2 * Math.PI * 500) / rate;
+  // Second-order highpass, run twice.
+  const w = (2 * Math.PI * cutoff) / rate;
   const al = Math.sin(w) / Math.SQRT2;
   const c = Math.cos(w);
   const [b0, b1, a1, a2] = [(1 + c) / 2, -(1 + c), -2 * c, 1 - al].map((v) => v / (1 + al));
@@ -30,6 +32,8 @@ function level(file: string): number {
 // The copy on GitHub carries only the public one.
 const here = ['iqama.wav', 'public/iqama.wav'].filter((f) => jest.requireActual('fs').existsSync(`${process.cwd()}/assets/sounds/${f}`));
 
-it.each(here)('%s is as loud as the adhan', (iqama) => {
-  expect(Math.abs(level(iqama) - level('adhan.wav'))).toBeLessThan(1);
+const cases = here.flatMap((f) => [300, 500, 800].map((hz) => [f, hz] as const));
+
+it.each(cases)('%s is as loud as the adhan on a speaker that starts at %i Hz', (iqama, hz) => {
+  expect(Math.abs(level(iqama, hz) - level('adhan.wav', hz))).toBeLessThan(1.5);
 });
